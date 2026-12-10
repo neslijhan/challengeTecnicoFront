@@ -5,6 +5,8 @@ artifacts/
 .angular/
 playwright-report/
 test-results/
+playwright-pages-report/
+test-pages-results/
 .env
 .DS_Store
 # Consumidor de referencia local; la entrega incluye únicamente las dos apps Angular.

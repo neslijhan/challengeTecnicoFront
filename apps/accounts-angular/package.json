@@ -22,6 +22,7 @@
     "@angular/build": "21.2.32",
     "@angular/cli": "21.2.32",
     "@angular/compiler-cli": "21.2.27",
-    "vite": "7.3.8"
+    "vite": "7.3.8",
+    "@demo/browser-mock": "workspace:*"
   }
 }

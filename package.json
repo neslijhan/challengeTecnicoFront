@@ -10,6 +10,8 @@
     "dev": "pnpm cert:dev && pnpm build:sdk && concurrently -k -n sdk,mock,https,cuentas,movimientos \"pnpm --filter @frontend-platform/http-sdk dev\" \"pnpm --filter @demo/mock-server dev\" \"pnpm --filter @demo/mock-server dev:https\" \"pnpm --filter @demo/accounts-angular dev\" \"pnpm --filter @demo/movements-angular dev\"",
     "build:sdk": "pnpm --filter @frontend-platform/http-sdk build",
     "build": "pnpm build:sdk && pnpm --filter @demo/accounts-angular build && pnpm --filter @demo/movements-angular build",
+    "build:pages": "pnpm build:sdk && node scripts/build-pages.mjs",
+    "test:pages": "pnpm build:pages && playwright test --config playwright.pages.config.ts",
     "lint": "eslint . && node scripts/check-boundaries.mjs && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm build:sdk && tsc -p tsconfig.tests.json --noEmit && pnpm --filter @demo/accounts-angular typecheck && pnpm --filter @demo/movements-angular typecheck",

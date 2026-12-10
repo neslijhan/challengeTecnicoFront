@@ -10,6 +10,8 @@ export default tseslint.config(
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      'playwright-pages-report/**',
+      'test-pages-results/**',
       'apps/transactions-react/**',
     ],
   },

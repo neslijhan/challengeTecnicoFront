@@ -32,11 +32,11 @@ function applicationClient(config: HttpClientConfig): HttpClient {
   return client;
 }
 
-export function providePromiseApis() {
+export function providePromiseApis(apis: typeof apiConfig = apiConfig) {
   return makeEnvironmentProviders([
     { provide: DEMO_SESSION, useFactory: createDemoSession },
-    { provide: PRODUCTS_HTTP, useFactory: () => applicationClient(apiConfig.products) },
-    { provide: MOVEMENTS_HTTP, useFactory: () => applicationClient(apiConfig.movements) },
+    { provide: PRODUCTS_HTTP, useFactory: () => applicationClient(apis.products) },
+    { provide: MOVEMENTS_HTTP, useFactory: () => applicationClient(apis.movements) },
   ]);
 }
 

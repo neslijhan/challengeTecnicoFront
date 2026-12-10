@@ -1,17 +1,21 @@
 <header>
   <div class="brand">FP <span>Frontend Platform</span></div>
   <nav aria-label="Aplicaciones">
-    <a href="http://localhost:4200">Cuentas · Angular ↗</a>
-    <a href="/" aria-current="page">Movimientos · Angular</a>
+    <a [href]="accountsUrl">Cuentas · Angular ↗</a>
+    <a href="./" aria-current="page">Movimientos · Angular</a>
   </nav>
 </header>
 <main>
-  <p class="eyebrow">CONSUMIDOR C / ANGULAR + PROMESAS</p>
+  <p class="eyebrow">CONSUMIDOR B / ANGULAR + PROMESAS</p>
   <h1>Tus movimientos</h1>
   <p class="intro">
     Consulta y registra operaciones simuladas. <strong>Datos ficticios</strong>, sin cambios de
     saldo.
   </p>
+
+  @if (isPagesDemo) {
+  <p class="intro" role="note">Demo en navegador: datos ficticios que se reinician al recargar.</p>
+  }
 
   <section class="toolbar" aria-label="Escenarios de demostración">
     <label

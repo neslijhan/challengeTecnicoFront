@@ -87,6 +87,9 @@ importers:
       '@angular/compiler-cli':
         specifier: 21.2.27
         version: 21.2.27(@angular/compiler@21.2.27)(typescript@5.9.3)
+      '@demo/browser-mock':
+        specifier: workspace:*
+        version: link:../../mocks/browser
       vite:
         specifier: 7.3.8
         version: 7.3.8(@types/node@22.19.15)(sass@1.97.3)(tsx@4.21.0)
@@ -124,9 +127,18 @@ importers:
       '@angular/compiler-cli':
         specifier: 21.2.27
         version: 21.2.27(@angular/compiler@21.2.27)(typescript@5.9.3)
+      '@demo/browser-mock':
+        specifier: workspace:*
+        version: link:../../mocks/browser
       vite:
         specifier: 7.3.8
         version: 7.3.8(@types/node@22.19.15)(sass@1.97.3)(tsx@4.21.0)
+
+  mocks/browser:
+    dependencies:
+      '@frontend-platform/http-sdk':
+        specifier: workspace:*
+        version: link:../../packages/http-sdk
 
   mocks/server: {}
 

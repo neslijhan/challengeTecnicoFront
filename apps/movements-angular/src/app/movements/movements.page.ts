@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { accountsUrl, isPagesDemo } from '../../pages-demo';
 import type { HttpError } from '@frontend-platform/http-sdk';
 import { presentHttpError } from '../../http-error.presentation';
 import {
@@ -55,6 +56,8 @@ function readMovementForm(
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MovementsPage {
+  readonly accountsUrl = accountsUrl;
+  readonly isPagesDemo = isPagesDemo;
   private readonly owner = inject(DestroyRef);
   private readonly productsClient = inject(PRODUCTS_HTTP);
   private readonly movementsClient = inject(MOVEMENTS_HTTP);
