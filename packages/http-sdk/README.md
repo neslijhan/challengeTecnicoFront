@@ -7,7 +7,7 @@
 TypeScript · ESM · Zero core runtime dependencies
 
 [![CI](https://github.com/neslijhan/challengeTecnicoFront/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/neslijhan/challengeTecnicoFront/actions/workflows/ci.yml)
-[npm](https://www.npmjs.com/package/@neslijhan/http-sdk) · [Documentation](https://github.com/neslijhan/challengeTecnicoFront#documentation) · [Changelog](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.md)
+[npm](https://www.npmjs.com/package/@neslijhan/http-sdk) · [Documentation](https://github.com/neslijhan/challengeTecnicoFront/blob/main/README.en.md#documentation) · [Changelog](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.md)
 
 ## Overview
 
@@ -28,7 +28,7 @@ Use one HTTP client contract across independent applications instead of repeatin
 npm install @neslijhan/http-sdk
 ```
 
-The promise entry has no runtime package dependencies. Framework integrations use optional peer dependencies from your application.
+The promise entry has no runtime package dependencies. Each optional integration requires its corresponding peer dependencies, supplied by your application.
 
 ## Quick Start
 
@@ -81,7 +81,7 @@ A shared core handles configuration, errors, cancellation and loading. Fetch is 
 | PUT    | `client.put<Account>('/accounts/a1', { name: 'Updated' })` |
 | DELETE | `client.delete('/accounts/a1')`                            |
 
-POST and PUT serialize JSON. All methods return a response with `data`, `status` and normalized `headers`.
+POST and PUT serialize JSON. All methods return a response with `data`, `status` and normalized `headers`. The table uses illustrative paths and bodies; match them to your API contract.
 
 ## Configuration
 
@@ -126,6 +126,6 @@ The pipeline runs lint, type checks, unit/integration tests, browser tests and a
 
 ## Versioning
 
-Adopt an explicit package version and review the changelog before upgrading. The API is currently `0.x`; integration contracts and optional peer ranges are part of compatibility. [Release and upgrade guide](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/maintenance.md).
+Adopt an explicit package version and review the changelog before upgrading. The API is currently `0.x`; integration contracts and optional peer ranges are part of compatibility. [Evolution and compatibility strategy](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/evolution.md).
 
 License: `UNLICENSED`.

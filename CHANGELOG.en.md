@@ -2,6 +2,10 @@
 
 [Español](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## Unreleased
+
+- Both Angular consumers adopt published `@neslijhan/http-sdk@0.1.2` with exact dependencies and an updated lockfile.
+
 ## 0.1.2
 
 - Publish the validated tarball using an explicit local `./artifacts/` path, avoiding Git shorthand resolution.

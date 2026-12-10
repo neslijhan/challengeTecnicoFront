@@ -69,8 +69,8 @@ importers:
         specifier: 21.2.27
         version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@neslijhan/http-sdk':
-        specifier: 0.1.0
-        version: 0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
+        specifier: 0.1.2
+        version: 0.1.2(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -106,8 +106,8 @@ importers:
         specifier: 21.2.27
         version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))
       '@neslijhan/http-sdk':
-        specifier: 0.1.0
-        version: 0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
+        specifier: 0.1.2
+        version: 0.1.2(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -1377,8 +1377,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
 
-  '@neslijhan/http-sdk@0.1.0':
-    resolution: {integrity: sha512-mGjUAMwMtTHpQLQAeUWe67NcNrye2g59s/CKA9obzD+YplPPXI+Uxv3Yl5BItuEesjBunGoCifysmla+0sHMlA==}
+  '@neslijhan/http-sdk@0.1.2':
+    resolution: {integrity: sha512-woJ6BJjVDiygm5p9T2aRPUEVBcnleEX7nTuqznHLVNJOfimapdgXHy3bm7aFPZCutqcAjw6TVTtkWNAV8+zNEA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@angular/core': '>=18 <22'
@@ -4606,7 +4606,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@neslijhan/http-sdk@0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)':
+  '@neslijhan/http-sdk@0.1.2(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)':
     optionalDependencies:
       '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
       react: 19.2.9

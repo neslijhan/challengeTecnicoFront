@@ -46,6 +46,17 @@ La sección **Artifacts** contiene `test-reports` y `http-sdk-<commit-sha>`. Los
 
 Las copias independientes se prueban en un harness ESM, no en un host Federation específico. Las pruebas funcionales no constituyen una auditoría de accesibilidad, benchmark de rendimiento ni certificación de otros runtimes.
 
+## Escenarios críticos de regresión
+
+| Escenario                                                        | Comportamiento esperado                                                                             | Regresión                                                                          |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Un middleware cambia el destino                                  | Rechazar una salida del origen o prefijo antes del transporte                                       | [Fronteras de solicitud](../../packages/http-sdk/tests/request-boundaries.test.ts) |
+| Un decoder rechaza o termina después de cancelar                 | Normalizar datos inválidos y descartar resultados tardíos; loading incluye decodificación asíncrona | [Decodificación asíncrona](../../packages/http-sdk/tests/async-decoding.test.ts)   |
+| Las opciones heredan headers o métodos decoder                   | Conservar valores y el receptor original del decoder en el adaptador Observable                     | [Opciones RxJS](../../packages/http-sdk/tests/rxjs-options.test.ts)                |
+| Los observadores de loading inician operaciones o se desuscriben | Entregar transiciones ordenadas y mantener suscripciones independientes                             | [Loading](../../packages/http-sdk/tests/loading-store.test.ts)                     |
+| Un middleware responde con HTTP reenviado todavía pendiente      | Abortar el transporte pendiente y rechazar con `SDK_MIDDLEWARE_INCOMPLETE`                          | [Ciclo del middleware](../../packages/http-sdk/tests/middleware-lifetime.test.ts)  |
+| Dos copias instaladas intercambian errores                       | Reconocer errores compatibles sin compartir constructor y aislar el cierre de clientes              | [Copias externas](../../tests/package/independent-copies.mjs)                      |
+
 ## Reproducir las comprobaciones
 
 Desde la raíz, con las versiones declaradas de Node y pnpm:

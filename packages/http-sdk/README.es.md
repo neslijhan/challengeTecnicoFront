@@ -11,15 +11,15 @@ TypeScript · ESM · Sin dependencias de runtime en el núcleo
 
 ## Propósito
 
-Utiliza un mismo contrato HTTP entre aplicaciones independientes, evitando repetir configuración, errores, cancelación y contadores de carga. El SDK gestiona la operación; tu aplicación conserva sus modelos, estado visual y mensajes para el usuario.
+Utiliza un mismo contrato HTTP entre aplicaciones independientes, evitando repetir configuración, errores, cancelación y contadores de solicitudes activas. El SDK gestiona la operación; tu aplicación conserva sus modelos, estado visual y mensajes para el usuario.
 
 ## Capacidades
 
 - **Independencia del framework:** promesas para Angular, React, Vue o JavaScript; integraciones RxJS, Angular y React opcionales.
 - **Control de solicitudes:** timeout configurable, cancelación y cierre explícito del cliente.
-- **Loading concurrente:** actividad observable por instancia.
+- **Estado de carga concurrente:** número de solicitudes activas observable por instancia.
 - **Extensibilidad:** middleware y transporte sustituible.
-- **Respuestas tipadas:** contratos TypeScript y decoders opcionales en ejecución.
+- **Respuestas tipadas:** contratos TypeScript y decodificadores opcionales para validar respuestas en ejecución.
 - **Clientes aislados:** configuración y ciclo de vida independientes por aplicación o microfrontend.
 
 ## Instalación
@@ -28,7 +28,7 @@ Utiliza un mismo contrato HTTP entre aplicaciones independientes, evitando repet
 npm install @neslijhan/http-sdk
 ```
 
-La entrada de promesas no necesita paquetes de runtime adicionales. Las integraciones opcionales utilizan los peers de la aplicación.
+La entrada de promesas no necesita paquetes adicionales en tiempo de ejecución. Cada integración opcional requiere sus correspondientes dependencias peer, proporcionadas por la aplicación.
 
 ## Primeros pasos
 
@@ -57,7 +57,7 @@ El genérico describe el tipo esperado, pero no valida JSON. Utiliza `decode` pa
 
 ## Arquitectura
 
-Un núcleo compartido gestiona configuración, errores, cancelación y loading. Fetch es el transporte predeterminado; las integraciones opcionales adaptan el mismo cliente al framework.
+Un núcleo compartido gestiona configuración, errores, cancelación y estado de carga. Fetch es el transporte predeterminado; las integraciones opcionales adaptan el mismo cliente al framework.
 
 [Diagramas y decisiones](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/architecture.md).
 
@@ -81,21 +81,21 @@ Un núcleo compartido gestiona configuración, errores, cancelación y loading. 
 | PUT    | `client.put<Account>('/accounts/a1', { name: 'Updated' })` |
 | DELETE | `client.delete('/accounts/a1')`                            |
 
-POST y PUT serializan JSON. Todos los métodos entregan `data`, `status` y `headers` normalizados.
+POST y PUT serializan JSON. Todos los métodos entregan `data`, `status` y `headers` normalizados. Las rutas y los cuerpos de la tabla son ilustrativos; deben coincidir con el contrato de la API utilizada.
 
 ## Configuración
 
 | Opción       | Propósito                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------- |
 | `baseURL`    | Origen HTTP(S) y prefijo opcional; los endpoints empiezan con `/`.                                  |
-| `headers`    | Defaults del cliente; los de la solicitud reemplazan nombres coincidentes.                          |
+| `headers`    | Encabezados predeterminados del cliente; los de la solicitud reemplazan los nombres coincidentes.   |
 | `timeout`    | Milisegundos, `10000` por defecto; la solicitud puede reemplazarlo y `0` desactiva el temporizador. |
 | `middleware` | Extensiones ordenadas de solicitud y respuesta.                                                     |
 | `transport`  | Sustituir el adaptador Fetch.                                                                       |
 
 Cada solicitud también acepta `query`, `headers`, `timeout`, `signal`, `responseType` y `decode`. El destino final permanece en el origen y prefijo configurados. [Contrato completo](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/sdk-reference.md).
 
-## Errores y loading
+## Errores y estado de carga
 
 Reconoce errores con `isHttpError`, utiliza `sdkCode` para casos específicos y `kind` para categorías como `http`, `network`, `timeout` o `cancelled`. La aplicación traduce mensajes; `details.code` corresponde al backend y es distinto de `sdkCode`.
 
@@ -114,18 +114,18 @@ unsubscribe();
 
 El middleware puede añadir autorización o correlación; un transporte propio adapta otra implementación HTTP. [Contratos de extensión](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/sdk-reference.md#middleware-y-transporte).
 
-Pasa un `AbortSignal` para cancelar una petición. Llama `client.dispose()` cuando termine el ámbito que creó el cliente; cancela pendientes y libera observadores. Los providers Angular y React gestionan sus propios clientes. Si un componente comparte el cliente de un ámbito superior, cancela solo sus operaciones.
+Pasa un `AbortSignal` para cancelar una petición. Llama a `client.dispose()` cuando termine el ámbito que creó el cliente; cancela pendientes y libera observadores. Los providers de Angular y React gestionan sus propios clientes. Si un componente comparte el cliente de un ámbito superior, cancela solo sus operaciones.
 
 Las instancias están aisladas y las copias independientes reconocen errores compatibles sin compartir constructor. [Ciclo de vida e intercambio de errores](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/sdk-reference.md#ciclo-de-vida-y-microfrontends).
 
 ## Compatibilidad y calidad
 
-El paquete usa ESM. Fetch necesita URL, AbortController y temporizadores. Se han ejercitado Node 22, Chromium, Angular 21 y React 19 web. [Versiones, peers y evidencia reproducible](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/testing-strategy.md).
+El paquete usa ESM. Fetch necesita URL, AbortController y temporizadores. Las pruebas cubren Node 22, Chromium, Angular 21 y React 19 para web. [Versiones, peers y evidencia reproducible](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/testing-strategy.md).
 
 El pipeline ejecuta lint, tipos, unitarias, integración, navegador e instalación fuera del workspace. CI exige mínimos de cobertura. [Reportes y comandos](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/testing-strategy.md#evidencia-de-calidad).
 
 ## Versionamiento
 
-Adopta una versión explícita y revisa el changelog antes de actualizar. La API está en `0.x`; los contratos de integración y peers forman parte de la compatibilidad. [Guía de publicación y actualización](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/maintenance.md).
+Adopta una versión explícita y revisa el changelog antes de actualizar. La API está en `0.x`; los contratos de integración y los rangos de dependencias peer forman parte de la compatibilidad. [Estrategia de evolución y compatibilidad](https://github.com/neslijhan/challengeTecnicoFront/blob/main/docs/es/evolution.md).
 
 Licencia: `UNLICENSED`.
