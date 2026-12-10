@@ -1,6 +1,10 @@
 # Architecture and design trade-offs
 
+[Español](es/architecture.md) · [English](architecture.md)
+
 The SDK standardizes a technical capability: HTTP requests. Account models, business rules, authentication policy and UI state belong to the consuming application.
+
+The promise core is framework-agnostic: Angular, React, Vue and plain JavaScript applications can use it when their runtime supplies the required browser APIs. Vue needs no dedicated SDK adapter to use promises. Optional Angular, React and RxJS entries add their own peer dependencies. This design does not imply a tested compatibility matrix for every framework, SSR runtime or mobile platform.
 
 ## Composition and boundaries
 
@@ -21,7 +25,9 @@ flowchart LR
   RX -. uses client contract .-> CORE
 ```
 
-The diagram shows composition and usage. In the source, the core owns the transport contract and does not import Fetch, Angular, React or RxJS. The factory connects the core to the selected transport. Optional integrations depend on public contracts and the shared factory; framework code is kept out of the root entry.
+The diagram shows composition and code dependencies, not the chronological path of an HTTP request. The core owns the transport contract and does not import Fetch, Angular, React or RxJS. Optional integrations depend on public contracts and the shared factory; framework code is kept out of the root entry.
+
+`HttpTransport` is a TypeScript function type, not an intermediate runtime service. Both core and adapter reference that contract; the dotted arrow means the adapter conforms to it. The factory passes `config.transport ?? fetchTransport` to `buildHttpClient`. During execution, core middleware calls that injected function, which performs HTTP against the configured API. Fetch can call a real service; the mock is only the backend used by this demonstration. The sequence diagram below shows that runtime interaction.
 
 | Area               | Responsibility                                                                | Source                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +48,7 @@ sequenceDiagram
   participant Client as HTTP client
   participant Loading as Loading tracker
   participant Pipeline as Middleware
-  participant Transport as HttpTransport
+  participant Transport as Injected transport
   participant Server as REST API
   App->>Client: get/post/put/delete with options
   Note over Client: Capture decoder and options; validate request

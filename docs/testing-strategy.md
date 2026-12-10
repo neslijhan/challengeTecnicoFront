@@ -1,5 +1,7 @@
 # Compatibility, testing and quality
 
+[Español](es/testing-strategy.md) · [English](testing-strategy.md)
+
 This page separates the versions exercised by the test suite from the compatibility ranges declared in package metadata. [Package metadata](../packages/http-sdk/package.json).
 
 ## Verified environments

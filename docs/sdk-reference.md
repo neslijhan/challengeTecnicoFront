@@ -1,5 +1,7 @@
 # SDK reference
 
+[Español](es/sdk-reference.md) · [English](sdk-reference.md)
+
 Detailed contracts for `@neslijhan/http-sdk`. Start with the [Quick Start](../packages/http-sdk/README.md) for adoption, or the [integration guide](integration-guide.md) for framework examples.
 
 ## Public entries and HTTP methods

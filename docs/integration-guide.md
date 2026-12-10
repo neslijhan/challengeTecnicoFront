@@ -1,5 +1,7 @@
 # Integration examples
 
+[Español](es/integration-guide.md) · [English](integration-guide.md)
+
 Install the package with `npm install @neslijhan/http-sdk`. Use the root entry for promises, or add the peers needed by an optional integration. All URLs below are examples to replace with your API endpoints.
 
 ## Validate your API model

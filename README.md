@@ -1,5 +1,7 @@
 # Frontend Platform Engineering
 
+[Español](README.md) · [English](README.en.md)
+
 Propuesta para el [caso técnico](CASO_TECNICO.md): una librería HTTP reutilizable en TypeScript y dos consumidores Angular independientes. El objetivo es centralizar consumo REST, errores técnicos y actividad HTTP, conservando los modelos y las decisiones de negocio en cada aplicación.
 
 | Entregable                | Implementación                                                                                                                                                          |
@@ -8,7 +10,7 @@ Propuesta para el [caso técnico](CASO_TECNICO.md): una librería HTTP reutiliza
 | Consumidor A: Cuentas     | Lista, detalle, movimientos recientes y estados de carga, error y lista vacía. Utiliza la integración Angular con observables.                                          |
 | Consumidor B: Movimientos | Lista, detalle y registro simulado. Utiliza directamente el cliente de promesas mediante providers locales de Angular.                                                  |
 | Calidad y automatización  | Pruebas unitarias, integración HTTP, E2E con Playwright, prueba de instalación externa del paquete y [GitHub Actions](.github/workflows/ci.yml).                        |
-| Instalación y evolución   | Instrucciones de adopción, decisiones arquitectónicas y política de compatibilidad en este README y en la [documentación del SDK](packages/http-sdk/README.md).         |
+| Instalación y evolución   | Instrucciones de adopción, decisiones arquitectónicas y política de compatibilidad en este README y en la [documentación del SDK](packages/http-sdk/README.es.md).      |
 
 Todos los datos y credenciales de demostración son ficticios. El mock conserva registros en memoria: crear un movimiento no ejecuta transferencias ni modifica saldos; reiniciar el servidor elimina los registros añadidos.
 
@@ -51,33 +53,55 @@ Las peticiones se pueden inspeccionar en Network del navegador: ambas aplicacion
 
 El SDK utiliza **puertos y adaptadores (arquitectura hexagonal)** alrededor de un núcleo técnico. Las aplicaciones se organizan por funcionalidad: cada una conserva sus modelos, adaptadores de API y estado de presentación. No se introduce un modelo DDD bancario para consultas y registros simulados.
 
+La **dependencia de código** permite mantener el núcleo independiente del transporte concreto:
+
 ```mermaid
 flowchart LR
-  A["Cuentas · Angular + RxJS"] --> I["Integración Angular opcional"]
-  I --> R["Adaptador RxJS"]
-  R --> P["API pública de promesas"]
-  B["Movimientos · Angular + promesas"] --> P
-  P --> F["createHttpClient: composición"]
-  F --> C["Núcleo HTTP"]
-  F --> T["Adaptador Fetch"]
-  C --> H["Puerto HttpTransport"]
-  T -. "implementa" .-> H
-  T --> M["Mock REST HTTP/HTTPS"]
+  F["createHttpClient · fábrica"] -->|"importa y construye"| C["buildHttpClient · núcleo"]
+  F -->|"elige por defecto"| T["fetchTransport · adaptador"]
+  C -->|"usa el contrato"| H["HttpTransport · tipo función"]
+  T -. "cumple el contrato" .-> H
 ```
 
-El diagrama resume los puntos de integración; el núcleo recibe el transporte por contrato y no importa Fetch ni Angular. Las decisiones principales son:
+Las flechas continuas representan dependencias de código; la flecha punteada indica conformidad con el contrato. La fábrica pasa `config.transport ?? fetchTransport` a `buildHttpClient`. El núcleo llama esa función, sin importar Fetch. `HttpTransport` es un tipo TypeScript: no es un servicio intermedio ni realiza peticiones por sí mismo.
 
-| Decisión                                            | Motivo y compromiso                                                                                                                                                          |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript y promesas en la raíz                    | Permiten adopción sin Angular, React ni RxJS. Las integraciones reactivas se ofrecen como entradas opcionales, con sus propias dependencias peer.                            |
-| Fábrica `createHttpClient` y puerto `HttpTransport` | La composición conecta el núcleo con Fetch o con otro transporte. Facilita sustitución y pruebas, a cambio de mantener un contrato explícito.                                |
-| Middleware para políticas de integración            | Permite añadir headers dinámicos y observar respuestas sin introducir la sesión de una aplicación en el SDK. La autorización efectiva corresponde al servidor.               |
-| Errores y loading centralizados                     | El SDK normaliza errores y cuenta solicitudes concurrentes. Cada pantalla decide títulos, mensajes, reintentos y estados visuales.                                           |
-| Validación de datos en el consumidor                | `decode` valida la respuesta contra el modelo de cada aplicación. El SDK centraliza su ejecución y normaliza sus fallos, sin conocer cuentas o movimientos.                  |
-| Instancias con ciclo de vida explícito              | Cada ámbito posee sus clientes; `dispose()` cancela pendientes y libera observadores. No se requiere un singleton global, pero el integrador debe cerrar el ámbito que crea. |
-| Dos consumidores del mismo paquete publicado        | Demuestran instalación y adopción independiente. Cambiar el SDK local no actualiza automáticamente las aplicaciones.                                                         |
+El **flujo de una petición en ejecución** es distinto:
+
+```mermaid
+flowchart LR
+  A["Consumidor Angular, React, Vue o JavaScript"] -->|"get / post / put / delete"| C["Cliente del núcleo"]
+  C --> P["Middleware y validación final"]
+  P -->|"llama la función recibida"| T["Transporte inyectado · Fetch por defecto"]
+  T -->|"HTTP o HTTPS"| S["API configurada · mock en esta demo"]
+```
+
+El transporte devuelve estado, headers y cuerpo; el núcleo clasifica errores, decodifica los datos y finaliza la actividad antes de resolver o rechazar la operación. Un middleware puede devolver una respuesta sin llamar al transporte. Fetch no está limitado al mock: el destino depende de `baseURL` y del endpoint.
+
+Las decisiones principales son:
+
+| Decisión                                            | Motivo y compromiso                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript y promesas en la raíz                    | Núcleo agnóstico de frameworks, consumible desde Angular, React, Vue o JavaScript sin framework si el entorno dispone de las APIs requeridas. Las entradas opcionales Angular, React y RxJS añaden sus respectivos peers; Vue puede usar directamente promesas, sin un adaptador propio. |
+| Fábrica `createHttpClient` y puerto `HttpTransport` | La composición conecta el núcleo con Fetch o con otro transporte. Facilita sustitución y pruebas, a cambio de mantener un contrato explícito.                                                                                                                                            |
+| Middleware para políticas de integración            | Permite añadir headers dinámicos y observar respuestas sin introducir la sesión de una aplicación en el SDK. La autorización efectiva corresponde al servidor.                                                                                                                           |
+| Errores y loading centralizados                     | El SDK normaliza errores y cuenta solicitudes concurrentes. Cada pantalla decide títulos, mensajes, reintentos y estados visuales.                                                                                                                                                       |
+| Validación de datos en el consumidor                | `decode` valida la respuesta contra el modelo de cada aplicación. El SDK centraliza su ejecución y normaliza sus fallos, sin conocer cuentas o movimientos.                                                                                                                              |
+| Instancias con ciclo de vida explícito              | Cada ámbito posee sus clientes; `dispose()` cancela pendientes y libera observadores. No se requiere un singleton global, pero el integrador debe cerrar el ámbito que crea.                                                                                                             |
+| Dos consumidores del mismo paquete publicado        | Demuestran instalación y adopción independiente. Cambiar el SDK local no actualiza automáticamente las aplicaciones.                                                                                                                                                                     |
 
 La UI utiliza los clientes del SDK para sus operaciones; no se duplica transporte, normalización de errores ni contabilidad de actividad. Los decodificadores y la sesión permanecen en cada aplicación porque describen su contrato y sus políticas.
+
+### Justificación de la propuesta
+
+El problema del caso es la repetición de capacidades HTTP entre equipos: corregirlas por aplicación aumenta el esfuerzo de mantenimiento y permite comportamientos diferentes ante un mismo fallo.
+
+| Alternativa                                                                             | Beneficio                                                                         | Coste o riesgo                                                                      |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Implementar HTTP en cada aplicación                                                     | Autonomía inmediata de cada equipo.                                               | Duplicación de políticas y correcciones dispersas.                                  |
+| Compartir una librería ligada a Angular                                                 | Integración directa con Angular y sus interceptores.                              | Los equipos con otras tecnologías necesitan otra solución.                          |
+| Compartir un núcleo agnóstico con integraciones opcionales —elección de esta propuesta— | Reutiliza políticas entre tecnologías y permite adoptar versiones por aplicación. | Requiere mantener contratos, pruebas de compatibilidad y un proceso de publicación. |
+
+El beneficio esperado es reducir trabajo repetido y hacer más predecible la integración. Para comprobarlo en una adopción real se medirían tiempo de integración, cambios necesarios por consumidor e incidencias tras actualizar el SDK. Los dos consumidores y las pruebas aportan evidencia técnica de reutilización; no demuestran todavía ahorro económico o reducción de incidentes en un banco.
 
 ### Estructura del repositorio
 
@@ -96,6 +120,7 @@ tests/integration/      Integración HTTP, contratos y verificaciones de calidad
 tests/e2e/              Flujos de navegador y coexistencia de clientes
 tests/package/          Fixtures de consumidores externos del paquete
 scripts/                Preparación HTTPS, empaquetado y prueba de instalación
+docs/es/                Guías técnicas en español
 .github/workflows/      Validación y publicación
 ```
 
@@ -103,7 +128,7 @@ La entrega incluye dos aplicaciones Angular; `/react` es una integración opcion
 
 ## Instalación e integración del SDK
 
-Ambas aplicaciones declaran **`@neslijhan/http-sdk: 0.1.0`** como dependencia exacta de npm. El código local del SDK está preparado como **candidato 0.1.1**; eso no significa que ya esté publicado. La raíz del monorepo usa **`workspace:*`** para desarrollar y probar ese código local. Por tanto, las pruebas de las aplicaciones verifican la versión instalada y las pruebas del SDK verifican el candidato local.
+Ambas aplicaciones declaran **`@neslijhan/http-sdk: 0.1.0`** como dependencia exacta de npm. El código local del SDK tiene la versión **0.1.1**; la versión del código fuente no acredita por sí sola su publicación en npm. La raíz del monorepo usa **`workspace:*`** para desarrollar y probar ese código local. Por tanto, las pruebas de las aplicaciones verifican la versión instalada y las pruebas del SDK verifican el código local.
 
 Para instalar la versión publicada en otro proyecto:
 
@@ -143,7 +168,7 @@ Cuentas registra las bases con `provideHttpSdk` y obtiene clientes observables m
 
 El SDK utiliza Fetch: los interceptores de `HttpClient` de Angular no interceptan sus peticiones. Las políticas de estas solicitudes se incorporan mediante middleware del SDK o un transporte alternativo explícito.
 
-Consulta la [documentación del paquete](packages/http-sdk/README.md) para ejemplos de `decode`, middleware, loading, APIs nombradas, cancelación y errores entre copias del SDK.
+Consulta la [documentación del paquete](packages/http-sdk/README.es.md) para ejemplos de `decode`, middleware, loading, APIs nombradas, cancelación y errores entre copias del SDK.
 
 ## Pruebas y calidad
 
@@ -182,9 +207,9 @@ pnpm pack:sdk
 npm install /ruta/al/repositorio/artifacts/neslijhan-http-sdk-0.1.1.tgz
 ```
 
-El paquete contiene JavaScript ESM, declaraciones `.d.ts`, README y changelog; no incluye aplicaciones, pruebas ni certificados. La entrada raíz no tiene dependencias de runtime. Para utilizar `/angular`, `/rxjs` o `/react`, la aplicación debe proporcionar sus peers compatibles.
+El paquete contiene JavaScript ESM, declaraciones `.d.ts`, README y changelog en inglés y español; no incluye aplicaciones, pruebas ni certificados. La entrada raíz no tiene dependencias de runtime. Para utilizar `/angular`, `/rxjs` o `/react`, la aplicación debe proporcionar sus peers compatibles.
 
-El workflow [`ci.yml`](.github/workflows/ci.yml) se activa en pull requests, pushes a `main`, tags `v*` y ejecución manual. El job `verify` realiza esta secuencia:
+El workflow [`ci.yml`](.github/workflows/ci.yml) se activa en pull requests dirigidos a `main`, pushes a `main`, tags `v*` y ejecución manual. Los PR se validan antes del merge; el push a `main` vuelve a validar el resultado integrado. El job `verify` realiza esta secuencia:
 
 ```text
 Instalar dependencias → lint → tipos → unitarias e integración
@@ -192,6 +217,10 @@ Instalar dependencias → lint → tipos → unitarias e integración
 ```
 
 Un fallo bloquea los pasos normales posteriores. En CI, un E2E que solo pasa al reintentar también hace fallar la ejecución. La subida de reportes usa `always()` para conservar los archivos de diagnóstico disponibles; Vitest genera JUnit y cobertura incluso cuando fallan pruebas.
+
+La protección de `main` se configura en GitHub, por separado del YAML: exige PR, el check `verify` emitido por GitHub Actions, rama actualizada y conversaciones resueltas. Las reglas incluyen a los administradores y bloquean force push y borrado. No se exige una aprobación externa porque el repositorio se mantiene individualmente; eso no elimina el PR ni las verificaciones obligatorias.
+
+El flujo de trabajo es **rama de trabajo → push de la rama → PR hacia `main` → `verify` correcto → merge**. Las nuevas ejecuciones cancelan las validaciones anteriores del mismo PR; no interrumpen una publicación de tag ya en curso.
 
 En la ejecución de GitHub Actions, el artifact **`http-sdk-<sha>`** permite descargar el `.tgz` correspondiente al código validado. **`test-reports`** reúne JUnit, cobertura y reportes E2E disponibles. El artifact es un archivo descargable, no un despliegue de las aplicaciones.
 
@@ -207,7 +236,7 @@ Publicar una versión no actualiza a sus consumidores. Cada aplicación debe ado
 
 La línea **0.x es experimental**. La política propuesta separa correcciones compatibles en versiones patch (`0.1.x`) y cambios incompatibles en una nueva minor (`0.2.0`), acompañados de una guía de migración. A partir de una API estable `1.0.0`, se utilizará versionamiento semántico: patch para correcciones compatibles, minor para capacidades compatibles y major para rupturas.
 
-Antes de una publicación se revisan los contratos públicos, se ejecutan las pruebas del SDK y del paquete externo y se actualizan versión, changelog y lockfile. La versión del tag debe coincidir con `packages/http-sdk/package.json`. Una versión publicada no se sobrescribe. Los cambios locales todavía no publicados se identifican como candidatos de release en los changelogs.
+Antes de una publicación se revisan los contratos públicos, se ejecutan las pruebas del SDK y del paquete externo y se actualizan versión, changelog y lockfile. La versión del tag debe coincidir con `packages/http-sdk/package.json`. Una versión publicada no se sobrescribe. La disponibilidad real de cada versión se comprueba en npm; los changelogs describen los cambios de cada release.
 
 La compatibilidad se considera en tres fronteras: API y tipos públicos, comportamiento HTTP y formato de errores serializados. El envelope de errores tiene su propia versión; los receptores deben aplicar fallback ante códigos o versiones desconocidos. Los rangos peer declarados no equivalen a una matriz completa de versiones probadas.
 
@@ -226,15 +255,15 @@ El alcance actual no incluye autenticación bancaria real, renovación de tokens
 
 ## Documentación
 
-| Guía                                     | Contenido                                                             |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| [SDK](packages/http-sdk/README.md)       | Presentación del paquete y primeros pasos.                            |
-| [Arquitectura](docs/architecture.md)     | Diagramas, fronteras y decisiones de diseño.                          |
-| [Integración](docs/integration-guide.md) | Ejemplos de configuración, validación y consumo.                      |
-| [Referencia](docs/sdk-reference.md)      | Contratos y comportamiento detallado del SDK.                         |
-| [Pruebas](docs/testing-strategy.md)      | Compatibilidad, comandos y evidencia asociada a revisiones concretas. |
-| [Mantenimiento](docs/maintenance.md)     | Versionamiento, publicación y actualización de consumidores.          |
+| Guía                                        | Contenido                                                             |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| [SDK](packages/http-sdk/README.es.md)       | Presentación del paquete y primeros pasos.                            |
+| [Arquitectura](docs/es/architecture.md)     | Diagramas, fronteras y decisiones de diseño.                          |
+| [Integración](docs/es/integration-guide.md) | Ejemplos de configuración, validación y consumo.                      |
+| [Referencia](docs/es/sdk-reference.md)      | Contratos y comportamiento detallado del SDK.                         |
+| [Pruebas](docs/es/testing-strategy.md)      | Compatibilidad, comandos y evidencia asociada a revisiones concretas. |
+| [Mantenimiento](docs/es/maintenance.md)     | Versionamiento, publicación y actualización de consumidores.          |
 
 ## Uso de IA
 
-Implementación asistida por Codex, conforme a lo permitido en el caso técnico. Las decisiones, contratos y limitaciones deben poder explicarse y comprobarse ejecutando el proyecto; este README no sustituye los resultados de las pruebas ni de GitHub Actions.
+Se utilizó Codex como herramienta de apoyo para explorar alternativas de arquitectura, implementar funcionalidades, preparar pruebas automatizadas y elaborar documentación. Las propuestas se contrastaron con los requisitos del caso y las verificaciones del proyecto.
