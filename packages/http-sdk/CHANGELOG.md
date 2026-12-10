@@ -1,14 +1,17 @@
 # Changelog
 
-## 0.1.1 — Release candidate
+[Español](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.es.md) · [English](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.md)
+
+## 0.1.1
 
 - Preserve the original `this` of request decoders when capturing options in the promise client and RxJS adapter, including inherited and asynchronous methods.
 - Add regression tests for decoder receiver identity, private fields and repeated subscriptions.
 - Rework the npm README around installation, Quick Start and integration choices; move the detailed reference to GitHub.
 - Add public architecture diagrams, integration examples, verifiable quality evidence and a maintainer guide.
+- Include English and Spanish README/changelog files and link bilingual public guides.
 - Add npm keywords, documentation homepage and issue-tracker metadata.
 
-Public method signatures and error-envelope version remain unchanged. This candidate is prepared locally; publication is a separate release step.
+Public method signatures and error-envelope version remain unchanged. Registry availability is verified independently from this changelog.
 
 ## 0.1.0
 

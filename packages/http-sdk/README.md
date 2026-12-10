@@ -1,5 +1,7 @@
 # @neslijhan/http-sdk
 
+[Español](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/README.es.md) · [English](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/README.md)
+
 **Framework-agnostic HTTP SDK for frontend applications.**
 
 TypeScript · ESM · Zero core runtime dependencies
@@ -13,7 +15,7 @@ Use one HTTP client contract across independent applications instead of repeatin
 
 ## Key features
 
-- **Framework independence:** use promises directly, or choose the optional RxJS, Angular and React integrations.
+- **Framework independence:** use promises from Angular, React, Vue or plain JavaScript, or choose the optional RxJS, Angular and React integrations.
 - **Request control:** configurable timeouts, cancellation and explicit client disposal.
 - **Concurrent loading:** observe active requests for each client instance.
 - **Extensibility:** add middleware or supply your own transport.

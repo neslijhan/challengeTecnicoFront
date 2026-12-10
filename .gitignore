@@ -16,6 +16,13 @@ test-results/
 !/docs/testing-strategy.md
 !/docs/sdk-reference.md
 !/docs/maintenance.md
+!/docs/es/
+/docs/es/*
+!/docs/es/architecture.md
+!/docs/es/integration-guide.md
+!/docs/es/testing-strategy.md
+!/docs/es/sdk-reference.md
+!/docs/es/maintenance.md
 # Plan interno de preparación; no forma parte de la entrega.
 /IMPLEMENTACION_CODEX.md
 
