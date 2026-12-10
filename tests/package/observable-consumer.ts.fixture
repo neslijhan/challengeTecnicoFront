@@ -14,6 +14,10 @@ try {
   const address = server.address(); assert.ok(address && typeof address !== 'string');
   const baseURL = `http://127.0.0.1:${address.port}`;
   const core = createHttpClient({ baseURL });
+  const decoded = await core.get('/fast', { decode: async () => ({ ready: true }) });
+  const ready: boolean | undefined = decoded.data?.ready;
+  assert.equal(ready, true);
+  assert.deepEqual(decoded.data, { ready: true });
   const client: ObservableHttpClient = createObservableHttpClient(core);
   const started = new Promise<void>(resolve => server.once('request', () => resolve()));
   const sub = client.get('/slow').subscribe({ error: error => { throw error; } });
@@ -23,6 +27,10 @@ try {
     await Promise.race([disconnected, new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('HTTP did not abort')), 2000); })]);
   } finally { clearTimeout(deadline); }
   assert.equal((await firstValueFrom(client.get<{ ok: boolean }>('/fast'))).data?.ok, true);
+  const decodedObservable = await firstValueFrom(client.get('/fast', { decode: async () => ({ ready: true }) }));
+  const observableReady: boolean | undefined = decodedObservable.data?.ready;
+  assert.equal(observableReady, true);
+  assert.deepEqual(decodedObservable.data, { ready: true });
   assert.equal(client.loading.getSnapshot().activeCount, 0);
   client.dispose();
   console.log('Installed optional RxJS entry: types, Fetch cancellation and independent later requests OK.');

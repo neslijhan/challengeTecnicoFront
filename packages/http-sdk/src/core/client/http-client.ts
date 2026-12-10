@@ -92,7 +92,10 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
         });
         // Un transporte que ignore la cancelación no debe decodificar una respuesta tardía.
         assertActive(signal);
-        return decodeResponse(response, options);
+        const decodedResponse = await decodeResponse(response, options);
+        // Un decoder asíncrono puede terminar después del timeout o del cierre del cliente.
+        assertActive(signal);
+        return decodedResponse;
       });
     } catch (error) {
       // Las excepciones ajenas al SDK se convierten en un error técnico sin exponer su mensaje.

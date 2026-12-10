@@ -20,7 +20,10 @@ const apis = {
 const scope = createEnvironmentInjector([provideHttpSdk(apis)], Injector.NULL as EnvironmentInjector);
 const products = runInInjectionContext(scope, () => injectHttpClient('products'));
 const movements = runInInjectionContext(scope, () => injectHttpClient('movements'));
-await firstValueFrom(products.get('/accounts'));
+const decoded = await firstValueFrom(products.get('/accounts', { decode: async () => ({ ready: true }) }));
+const ready: boolean | undefined = decoded.data?.ready;
+assert.equal(ready, true);
+assert.deepEqual(decoded.data, { ready: true });
 await firstValueFrom(movements.get('/movements'));
 assert.deepEqual(urls, ['https://example.test/api/products/v1/accounts', 'https://example.test/api/movements/v1/movements']);
 scope.destroy();

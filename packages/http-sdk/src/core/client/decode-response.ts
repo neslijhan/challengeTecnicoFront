@@ -31,10 +31,10 @@ function createHttpFailure(response: TransportResponse, headers: HeaderMap): Htt
 }
 
 /** Clasifica primero el estado HTTP y luego interpreta el cuerpo según las opciones del consumidor. */
-export function decodeResponse<T>(
+export async function decodeResponse<T>(
   response: TransportResponse,
   options: RequestOptions<T>,
-): HttpResponse<T> {
+): Promise<HttpResponse<T>> {
   // También valida transportes personalizados y respuestas generadas por middleware.
   if (!isValidHttpStatus(response.status)) throw new HttpError('SDK_RESPONSE_INVALID');
   const headers = mergeHeaders(response.headers);
@@ -57,7 +57,9 @@ export function decodeResponse<T>(
   if (options.decode) {
     // El consumidor conoce el modelo de negocio; el SDK solo centraliza el fallo de su contrato.
     try {
-      return { data: options.decode(value), status: response.status, headers };
+      // El await normaliza también rechazos asíncronos y mantiene la validación en la operación.
+      const data = await options.decode(value);
+      return { data, status: response.status, headers };
     } catch {
       throw new HttpError('SDK_RESPONSE_INVALID');
     }

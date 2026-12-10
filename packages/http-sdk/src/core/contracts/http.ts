@@ -17,8 +17,8 @@ export interface RequestOptions<T = unknown> {
   readonly timeout?: number;
   /** JSON por defecto; text conserva el texto y empty descarta el cuerpo ya leído. */
   readonly responseType?: 'json' | 'text' | 'empty';
-  /** Valida y transforma datos desconocidos en ejecución; un genérico por sí solo no valida. */
-  readonly decode?: (value: unknown) => T;
+  /** Valida y transforma datos desconocidos; el SDK espera tanto valores como promesas. */
+  readonly decode?: (value: unknown) => T | Promise<T>;
 }
 /** La metadata HTTP acompaña a los datos; una respuesta vacía entrega undefined. */
 export interface HttpResponse<T> {
