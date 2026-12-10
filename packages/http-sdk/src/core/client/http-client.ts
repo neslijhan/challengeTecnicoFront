@@ -12,6 +12,20 @@ import { createLoadingTracker } from '../loading/loading-store.js';
 import { compose } from '../pipeline/compose.js';
 import { createCancellation } from './cancellation.js';
 import { decodeResponse } from './decode-response.js';
+
+/** Serializa el cuerpo y unifica los fallos de JSON, incluidos resultados undefined. */
+function serializeRequestBody(body: unknown): string | undefined {
+  if (body === undefined) return undefined;
+  let serializedBody: string | undefined;
+  try {
+    serializedBody = JSON.stringify(body);
+  } catch {
+    throw new HttpError('SDK_BODY_NOT_SERIALIZABLE');
+  }
+  if (serializedBody === undefined) throw new HttpError('SDK_BODY_NOT_SERIALIZABLE');
+  return serializedBody;
+}
+
 /** Coordina las políticas del SDK y delega la comunicación al puerto de transporte. */
 export function buildHttpClient(config: HttpClientConfig, transport: HttpTransport): HttpClient {
   const defaults = resolveConfig(config);
@@ -19,17 +33,34 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
   // El registro pertenece a esta instancia: disponer un cliente no cancela solicitudes de otro.
   const inFlight = new Set<ReturnType<typeof createCancellation>>();
   let disposed = false;
+
+  /** Prepara y valida la solicitud antes de crear recursos o activar loading. */
+  function prepareRequest(path: string, body: unknown, options: RequestOptions) {
+    const url = resolveURL(defaults.baseURL, path, options.query);
+    const timeout = validateTimeout(options.timeout ?? defaults.timeout);
+    const serializedBody = serializeRequestBody(body);
+    // Prioridad: headers de la operación, defaults del cliente y Content-Type automático.
+    const headers = mergeHeaders(
+      serializedBody === undefined ? undefined : { 'content-type': 'application/json' },
+      defaults.headers,
+      options.headers,
+    );
+    return { url, timeout, serializedBody, headers };
+  }
+
   function assertActive(signal: AbortSignal): void {
     if (signal.aborted) throw signal.reason;
     // La preparación puede ejecutar toJSON/getters que cierren el cliente antes de registrar la operación.
     if (disposed) throw new HttpError('SDK_REQUEST_CANCELLED');
   }
+
   const execute = compose([...(config.middleware ?? [])], (request) => {
     // Un middleware puede reanudarse tarde o agregar headers; se verifica justo antes de enviar.
     const outgoing = { ...request, headers: mergeHeaders(request.headers) };
     assertActive(outgoing.signal);
     return transport(outgoing);
   });
+
   /** GET, POST, PUT y DELETE comparten este flujo para evitar políticas duplicadas. */
   async function request<T>(
     method: HttpMethod,
@@ -38,33 +69,15 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
     options: RequestOptions<T> = {},
   ): Promise<HttpResponse<T>> {
     // La limpieza admite fallos de validación que ocurran antes de crear estos recursos.
-    let release: (() => void) | undefined;
+    let finishLoading: (() => void) | undefined;
     let cancellation: ReturnType<typeof createCancellation> | undefined;
     try {
       if (disposed) throw new HttpError('SDK_CLIENT_DISPOSED');
-      // Se valida la configuración de la operación antes de activar loading o contactar la red.
-      const url = resolveURL(defaults.baseURL, path, options.query);
-      const timeout = validateTimeout(options.timeout ?? defaults.timeout);
-      let serialized: string | undefined;
-      if (body !== undefined) {
-        // JSON.stringify puede lanzar (ciclos, BigInt) o devolver undefined sin lanzar.
-        try {
-          serialized = JSON.stringify(body);
-        } catch {
-          throw new HttpError('SDK_BODY_NOT_SERIALIZABLE');
-        }
-        if (serialized === undefined) throw new HttpError('SDK_BODY_NOT_SERIALIZABLE');
-      }
-      // Prioridad: headers de la operación, defaults del cliente y Content-Type automático.
-      const headers = mergeHeaders(
-        serialized === undefined ? undefined : { 'content-type': 'application/json' },
-        defaults.headers,
-        options.headers,
-      );
+      const { url, timeout, serializedBody, headers } = prepareRequest(path, body, options);
       // Se registra antes de notificar loading para permitir dispose desde un observador.
       cancellation = createCancellation(options.signal, timeout);
       inFlight.add(cancellation);
-      release = tracker.begin();
+      finishLoading = tracker.begin();
       const signal = cancellation.signal;
       // El await mantiene la operación dentro del try/finally hasta que termina o se cancela.
       return await cancellation.run(async () => {
@@ -75,7 +88,7 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
           url,
           headers,
           signal,
-          ...(serialized === undefined ? {} : { body: serialized }),
+          ...(serializedBody === undefined ? {} : { body: serializedBody }),
         });
         // Un transporte que ignore la cancelación no debe decodificar una respuesta tardía.
         assertActive(signal);
@@ -88,9 +101,10 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
       // Se liberan timer, listener, registro y loading en éxito, error, timeout o cancelación.
       cancellation?.dispose();
       if (cancellation) inFlight.delete(cancellation);
-      release?.();
+      finishLoading?.();
     }
   }
+
   return Object.freeze({
     loading: tracker.store,
     dispose() {
