@@ -2,7 +2,13 @@
 
 [Español](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.es.md) · [English](https://github.com/neslijhan/challengeTecnicoFront/blob/main/packages/http-sdk/CHANGELOG.md)
 
-## 0.1.1
+## 0.1.2
+
+- Publish the validated tarball using an explicit local `./artifacts/` path, avoiding Git shorthand resolution.
+- Include the decoder receiver fix and bilingual package documentation prepared for 0.1.1.
+- Preserve the failed v0.1.1 tag; version 0.1.1 was not published to npm.
+
+## 0.1.1 — Unpublished
 
 - Preserve the original `this` of request decoders when capturing options in the promise client and RxJS adapter, including inherited and asynchronous methods.
 - Add regression tests for decoder receiver identity, private fields and repeated subscriptions.

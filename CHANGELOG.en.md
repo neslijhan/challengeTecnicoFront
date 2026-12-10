@@ -2,7 +2,13 @@
 
 [Español](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
-## 0.1.1
+## 0.1.2
+
+- Publish the validated tarball using an explicit local `./artifacts/` path, avoiding Git shorthand resolution.
+- Include the decoder receiver fix and bilingual package documentation prepared for 0.1.1.
+- Preserve the failed v0.1.1 tag; version 0.1.1 was not published to npm.
+
+## 0.1.1 — Unpublished
 
 - Remove GitHub Pages and the optional architecture-boundary and isolated E2E scripts.
 - Organize external installation verification into named steps with reusable commands.

@@ -2,7 +2,13 @@
 
 [Español](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
-## 0.1.1
+## 0.1.2
+
+- Se publica el tarball validado con la ruta local explícita `./artifacts/`, evitando que npm lo interprete como una referencia Git.
+- Se incluyen la corrección del receptor de decoders y la documentación bilingüe preparadas para 0.1.1.
+- Se conserva el tag fallido v0.1.1; esa versión no llegó a publicarse en npm.
+
+## 0.1.1 — Sin publicación
 
 - Se retira GitHub Pages y los scripts opcionales de límites arquitectónicos y E2E aislado.
 - La prueba de instalación externa se organiza en pasos con nombres claros y comandos reutilizados.

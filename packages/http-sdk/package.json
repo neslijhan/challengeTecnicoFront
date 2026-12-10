@@ -1,6 +1,6 @@
 {
   "name": "@neslijhan/http-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Framework-independent REST client with errors, cancellation and concurrent loading.",
   "type": "module",
   "sideEffects": false,

@@ -43,7 +43,7 @@ El estado 204 y los cuerpos vacíos entregan `data: undefined` sin ejecutar el d
 
 Un genérico es una aserción, no validación en ejecución. Un decoder recibe `unknown` y devuelve `T` o `Promise<T>`; lanzar un error o rechazar la promesa produce `SDK_RESPONSE_INVALID`. JSON exitoso ilegible produce `SDK_RESPONSE_PARSE_FAILED`. [Ejemplo de decoder](integration-guide.md#validar-el-modelo-de-la-api).
 
-El cliente captura `responseType` y la función decoder al iniciar la solicitud; reemplazarlos después no cambia una respuesta pendiente. Desde **0.1.1**, conserva como `this` el objeto original de los métodos decoder, incluidos heredados y asíncronos. RxJS lee opciones por suscripción y conserva ese receptor. Se comprueba cancelación antes y después de decodificar; un resultado tardío no se entrega tras expirar la operación.
+El cliente captura `responseType` y la función decoder al iniciar la solicitud; reemplazarlos después no cambia una respuesta pendiente. Desde **0.1.2**, conserva como `this` el objeto original de los métodos decoder, incluidos heredados y asíncronos. RxJS lee opciones por suscripción y conserva ese receptor. Se comprueba cancelación antes y después de decodificar; un resultado tardío no se entrega tras expirar la operación.
 
 ## Errores
 

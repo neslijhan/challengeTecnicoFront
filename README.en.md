@@ -126,7 +126,7 @@ The delivery includes two Angular applications. The optional `/react` SDK entry 
 
 ## SDK installation and integration
 
-Both applications pin **`@neslijhan/http-sdk: 0.1.0`** from npm. Local SDK source is **0.1.1**; source version alone does not establish npm publication. The root uses **`workspace:*`** for SDK development and tests. Application tests exercise the installed version; SDK tests exercise current source.
+Both applications pin **`@neslijhan/http-sdk: 0.1.0`** from npm. Local SDK source is **0.1.2**; source version alone does not establish npm publication. The root uses **`workspace:*`** for SDK development and tests. Application tests exercise the installed version; SDK tests exercise current source.
 
 Install the published version used by the applications in another project:
 
@@ -198,7 +198,7 @@ Stop `pnpm dev` before E2E: Playwright needs the same four ports and does not re
 pnpm pack:sdk
 
 # In another project; adjust the path:
-npm install /path/to/repository/artifacts/neslijhan-http-sdk-0.1.1.tgz
+npm install /path/to/repository/artifacts/neslijhan-http-sdk-0.1.2.tgz
 ```
 
 The package includes ESM JavaScript, `.d.ts` declarations, README and changelog in both languages. Applications, tests and certificates are excluded. The root has no runtime package dependencies; optional entries require their compatible peers.

@@ -83,4 +83,4 @@ jobs:
       - name: Install npm with Trusted Publishing support
         run: npm install --global npm@11.21.0
       - name: Publish the tested package through OIDC
-        run: npm publish artifacts/*.tgz --access public
+        run: npm publish ./artifacts/*.tgz --access public

@@ -6,9 +6,9 @@ The SDK is published as [`@neslijhan/http-sdk`](https://www.npmjs.com/package/@n
 
 ## Project versions
 
-- SDK source: **0.1.1**.
+- SDK source: **0.1.2**.
 - Angular consumers: **0.1.0**, pinned to the version already published on npm.
-- 0.1.1 includes the decoder receiver fix and bilingual documentation reorganization. Public method signatures and error-envelope version remain unchanged.
+- 0.1.2 includes the decoder receiver fix and bilingual documentation reorganization. Public method signatures and error-envelope version remain unchanged.
 - Check actual registry availability with `npm view @neslijhan/http-sdk versions --json`; source version alone does not establish successful publication.
 
 ## Versioning policy
@@ -45,14 +45,14 @@ The workflow validates PRs targeting `main`, validates the integrated result on 
 1. Set the SDK version in `packages/http-sdk/package.json`; update the repository and package changelogs in both languages with the release's actual changes. Keep consumers on an available published version until the new release exists.
 2. Run `pnpm install --lockfile-only`, then the checks in the [quality guide](testing-strategy.md#reproduce-the-checks).
 3. Commit the reviewed source, documentation and lockfile on a work branch, push that branch and open a PR targeting `main`.
-4. Merge after the required checks pass, then update the local `main` from the remote and create/push a tag matching the SDK version. For version 0.1.1, the tag would be `v0.1.1`.
+4. Merge after the required checks pass, then update the local `main` from the remote and create/push a tag matching the SDK version. For version 0.1.2, the tag would be `v0.1.2`.
 
 ```sh
-# Run only when the reviewed SDK version is 0.1.1 and publication is intended.
+# Run only when the reviewed SDK version is 0.1.2 and publication is intended.
 git switch main
 git pull --ff-only origin main
-git tag -a v0.1.1 -m "Release SDK 0.1.1"
-git push origin v0.1.1
+git tag -a v0.1.2 -m "Release SDK 0.1.2"
+git push origin v0.1.2
 ```
 
 | Trigger              | Pipeline behavior                                                              |
@@ -69,8 +69,8 @@ For a deliberate manual publication, `pnpm publish:sdk` builds and publishes the
 After verifying that the new version exists in npm, update each application explicitly:
 
 ```sh
-pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.1 --save-exact
-pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.1 --save-exact
+pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.2 --save-exact
+pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.2 --save-exact
 pnpm typecheck
 pnpm test
 pnpm test:e2e
