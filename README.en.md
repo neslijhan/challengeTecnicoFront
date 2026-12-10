@@ -16,7 +16,11 @@ All data and demo credentials are fictional. The mock stores records in memory: 
 
 ## Run locally
 
-Requirements: **Node 22.23.2** ([`.nvmrc`](.nvmrc)), **pnpm 10.34.9** (`packageManager` in [`package.json`](package.json)) and **OpenSSL with `-addext` support** for the HTTPS mock.
+Requirements: **Node 22.23.2** ([`.nvmrc`](.nvmrc)) and **pnpm 10.34.9** (`packageManager` in [`package.json`](package.json)). Windows, macOS and Linux use the same installation and startup commands.
+
+Node generates the HTTPS mock certificate using `selfsigned`, installed as a development dependency by `pnpm install`.
+
+### Installation and startup
 
 ```sh
 git clone https://github.com/neslijhan/challengeTecnicoFront.git

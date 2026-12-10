@@ -16,7 +16,11 @@ Todos los datos y credenciales de demostración son ficticios. El mock conserva 
 
 ## Ejecución local
 
-Requisitos: **Node 22.23.2** ([`.nvmrc`](.nvmrc)), **pnpm 10.34.9** (`packageManager` en [`package.json`](package.json)) y **OpenSSL con soporte de `-addext`** para el mock HTTPS.
+Requisitos: **Node 22.23.2** ([`.nvmrc`](.nvmrc)) y **pnpm 10.34.9** (`packageManager` en [`package.json`](package.json)). Los mismos comandos de instalación y arranque se utilizan en Windows, macOS y Linux.
+
+El certificado del mock HTTPS se genera desde Node mediante `selfsigned`, instalado como dependencia de desarrollo por `pnpm install`.
+
+### Instalación y arranque
 
 ```sh
 git clone https://github.com/neslijhan/challengeTecnicoFront.git

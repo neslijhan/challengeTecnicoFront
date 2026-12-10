@@ -1,45 +1,51 @@
-import { mkdirSync, existsSync, chmodSync } from 'node:fs';
+import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { generate } from 'selfsigned';
 
 // Certificado exclusivo para localhost: nunca se instala una CA en el sistema ni se versiona la clave.
 const directory = resolve('artifacts/dev-tls');
 const key = resolve(directory, 'localhost-key.pem');
 const cert = resolve(directory, 'localhost-cert.pem');
+const day = 24 * 60 * 60 * 1000;
 mkdirSync(directory, { recursive: true });
-let reusable = existsSync(key) && existsSync(cert);
-if (reusable) {
+
+function canReuseCertificate() {
   try {
-    execFileSync('openssl', ['x509', '-checkend', '86400', '-noout', '-in', cert], {
-      stdio: 'ignore',
-    });
+    const certificate = new X509Certificate(readFileSync(cert));
+    const now = Date.now();
+    if (Date.parse(certificate.validFrom) > now) return false;
+    if (Date.parse(certificate.validTo) <= now + day) return false;
+    if (!certificate.checkHost('localhost') || !certificate.checkIP('127.0.0.1')) return false;
+    return certificate.checkPrivateKey(createPrivateKey(readFileSync(key)));
   } catch {
-    reusable = false;
+    // Una pareja ausente o ilegible se reemplaza sin depender de herramientas del sistema.
+    return false;
   }
 }
-if (!reusable) {
-  execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-sha256',
-      '-nodes',
-      '-days',
-      '7',
-      '-subj',
-      '/CN=localhost',
-      '-addext',
-      'subjectAltName=DNS:localhost,IP:127.0.0.1',
-      '-keyout',
-      key,
-      '-out',
-      cert,
+
+if (!canReuseCertificate()) {
+  const now = new Date();
+  const generated = await generate([{ name: 'commonName', value: 'localhost' }], {
+    keySize: 2048,
+    algorithm: 'sha256',
+    notBeforeDate: now,
+    notAfterDate: new Date(now.getTime() + 7 * day),
+    extensions: [
+      { name: 'basicConstraints', cA: false },
+      { name: 'keyUsage', digitalSignature: true, keyEncipherment: true },
+      { name: 'extKeyUsage', serverAuth: true },
+      {
+        name: 'subjectAltName',
+        altNames: [
+          { type: 2, value: 'localhost' },
+          { type: 7, ip: '127.0.0.1' },
+        ],
+      },
     ],
-    { stdio: 'ignore' },
-  );
+  });
+  writeFileSync(key, generated.private, { mode: 0o600 });
+  writeFileSync(cert, generated.cert);
 }
 chmodSync(key, 0o600);
 console.log(
