@@ -4,15 +4,15 @@
 
 Proposal for the [technical challenge](CASO_TECNICO.md): a reusable TypeScript HTTP library and two independent Angular consumers. The SDK centralizes REST requests, technical errors and concurrent HTTP activity; each application owns its models and business decisions.
 
-| Deliverable                | Implementation                                                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Distributable library      | [`@neslijhan/http-sdk`](packages/http-sdk/README.md): GET, POST, PUT and DELETE, base/header configuration, typed responses and optional runtime validation. |
-| Consumer A: Accounts       | List, details, recent movements, loading, errors and empty states. Uses Angular integration and Observables.                                                 |
-| Consumer B: Movements      | List, details and simulated registration. Uses the promise client through local Angular providers.                                                           |
-| Quality and automation     | Unit/integration tests, Playwright E2E, external package installation and [GitHub Actions](.github/workflows/ci.yml).                                        |
-| Installation and evolution | Adoption instructions, architecture decisions and compatibility policy here and in the [SDK documentation](packages/http-sdk/README.md).                     |
+| Deliverable                | Implementation                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Distributable library      | [`@neslijhan/http-sdk`](packages/http-sdk/README.md): GET, POST, PUT and DELETE, base URL and header configuration, typed responses and optional runtime validation. |
+| Consumer A: Accounts       | List, details, recent movements, loading, errors and empty states. Uses Angular integration and Observables.                                                         |
+| Consumer B: Movements      | List, details and simulated movement creation. Uses the promise client through local Angular providers.                                                              |
+| Quality and automation     | Unit/integration tests, Playwright E2E, external package installation and [GitHub Actions](.github/workflows/ci.yml).                                                |
+| Installation and evolution | Adoption instructions, architecture decisions and compatibility policy here and in the [SDK documentation](packages/http-sdk/README.md).                             |
 
-All data and demo credentials are fictional. The mock stores records in memory: registering a movement does not transfer money or update balances. Restarting the server removes added records.
+All data and demo credentials are fictional. The mock stores records in memory: creating a movement does not transfer money or update balances. Restarting the server removes added records.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ If Corepack is unavailable, install pnpm 10.34.9 before running pnpm commands.
 | HTTP mock         | http://localhost:3001/health  |
 | HTTPS mock        | https://localhost:3443/health |
 
-`pnpm dev` generates or reuses a local certificate and starts all four services. Before using Movements, open **https://localhost:3443/health** and accept the development-certificate exception in your browser. Key and certificate are stored in `artifacts/dev-tls/`, excluded from Git; no certificate authority is installed system-wide.
+`pnpm dev` generates or reuses a local certificate and starts all four services. Before using Movements, open **https://localhost:3443/health** and accept the development-certificate exception in your browser. The private key and certificate are stored in `artifacts/dev-tls/`, excluded from Git; no certificate authority is installed system-wide.
 
 Run only one development stack at a time and keep ports **3001, 3443, 4200 and 4201** available. `EADDRINUSE` means another process occupies a port. Stop an earlier run with **Ctrl+C**. `pnpm dev:promises` is an alias of `pnpm dev`.
 
@@ -43,8 +43,8 @@ Run only one development stack at a time and keep ports **3001, 3443, 4200 and 4
 
 1. In Accounts, load the list and select an account to inspect its details and recent movements.
 2. Select slow, error or empty scenarios to inspect UI states. Retry restores normal operation.
-3. In Movements, inspect the history, open and close a detail and register a fictional movement with a valid session.
-4. Simulate an expired session and restore it. A read-only session permits queries but registration returns 403.
+3. In Movements, inspect the history, open and close a detail and create a fictional movement with a valid session.
+4. Simulate an expired session and restore it. A read-only session permits queries but movement creation returns 403.
 5. Select an invalid response to exercise `decode`, or a slow response with a short timeout to exercise cancellation.
 
 Browser Network tools display the requests: both applications use the HTTP/HTTPS mocks.
@@ -126,12 +126,12 @@ The delivery includes two Angular applications. The optional `/react` SDK entry 
 
 ## SDK installation and integration
 
-Both applications pin **`@neslijhan/http-sdk: 0.1.0`** from npm. Local SDK source is **0.1.2**; source version alone does not establish npm publication. The root uses **`workspace:*`** for SDK development and tests. Application tests exercise the installed version; SDK tests exercise current source.
+Both applications pin **`@neslijhan/http-sdk: 0.1.2`** from npm. Repository SDK source is **0.1.2**. The root uses **`workspace:*`** for SDK development and tests. Application tests exercise the installed version; SDK tests exercise current source.
 
-Install the published version used by the applications in another project:
+Install the SDK in another project:
 
 ```sh
-npm install @neslijhan/http-sdk@0.1.0
+npm install @neslijhan/http-sdk@0.1.2
 ```
 
 A minimal example against the local mock:
@@ -181,10 +181,10 @@ pnpm test:package
 
 | Command                | Scope                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm lint`            | ESLint, selected import restrictions and formatting; maximum SDK classic cyclomatic complexity is 15.                                            |
+| `pnpm lint`            | ESLint, selected import restrictions and formatting; maximum classic cyclomatic complexity is 15 per SDK function.                               |
 | `pnpm typecheck`       | SDK build, TypeScript test checking and both Angular applications.                                                                               |
 | `pnpm test --coverage` | Vitest SDK, application and integration tests: errors, validation, middleware, cancellation, concurrency and lifecycle.                          |
-| `pnpm test:e2e`        | Application builds and Playwright-managed servers: queries, details, registration, error scenarios and independent copies.                       |
+| `pnpm test:e2e`        | Application builds and Playwright-managed servers: queries, details, movement creation, error scenarios and independent copies.                  |
 | `pnpm test:package`    | Generate and install the `.tgz` outside the monorepo; verify types, runtime, private exports, optional peers and integrations. Does not publish. |
 
 Coverage measures **SDK source only**, although Vitest also runs application tests. Enforced global minimums are **95% statements, 90% branches, 95% functions and 95% lines**. These are thresholds, not results from a particular run.
@@ -212,7 +212,7 @@ Install dependencies → lint → types → unit/integration tests
 
 Failures block subsequent normal steps. A browser test that passes only on retry still fails CI. Report upload uses `always()` to preserve available diagnostics; Vitest emits JUnit and coverage on test failures.
 
-GitHub branch protection independently requires PRs, the GitHub Actions `verify` check, an up-to-date branch and resolved conversations. It includes administrators and blocks force push/deletion. External approvals are not required for individual maintenance; PRs and checks remain mandatory.
+GitHub branch protection requires PRs, the GitHub Actions `verify` check, an up-to-date branch and resolved conversations. It includes administrators and blocks force push/deletion. These restrictions belong to repository configuration rather than the workflow YAML.
 
 The workflow is **work branch → push → PR to main → successful verify → merge**. Superseded runs of the same PR are cancelled; running tag publications are not interrupted by that policy.
 
@@ -220,9 +220,11 @@ Artifact **`http-sdk-<sha>`** contains the tested package. **`test-reports`** co
 
 ### npm publication
 
-The applications' `0.1.0` dependency is available on [npm](https://www.npmjs.com/package/@neslijhan/http-sdk). A `v*` tag triggers `publish` after `verify` succeeds. The tag must match the SDK version. Publication uses the same validated `.tgz` through OIDC.
+Job `publish` depends on `verify` and runs only on a `v*` tag push. It checks the tag against `packages/http-sdk/package.json`, downloads artifact `http-sdk-<sha>` and publishes that same `.tgz` to [npm](https://www.npmjs.com/package/@neslijhan/http-sdk) without rebuilding it.
 
-Configure npm's **Trusted Publisher** for user `neslijhan`, repository `challengeTecnicoFront`, workflow `ci.yml`, allowing `npm publish`. No GitHub environment or permanent `NPM_TOKEN` is needed. [Maintainer instructions](docs/maintenance.md). Publication does not upgrade consumers: each team adopts a version and commits its manifests and lockfile. This workflow does not deploy demos to GitHub Pages.
+Authentication uses OIDC with `id-token: write` restricted to the publication job. Repository read and publication permissions are declared separately in the workflow.
+
+Publication does not upgrade consumers: each application adopts an explicit version and commits its manifests and lockfile. The workflow does not deploy demos to GitHub Pages.
 
 ## Evolution and compatibility
 
@@ -232,12 +234,17 @@ Before publication, review public contracts, run SDK and external-package checks
 
 Compatibility covers public API/types, HTTP behavior and the independently versioned error envelope. Receivers handle unknown codes/versions. Declared peer ranges are not a complete tested version matrix.
 
-| Future need                 | Strategy                                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Platforms/transports        | Implement `HttpTransport` and test cancellation, responses and lifecycle.                                |
-| Shared observability        | Add instrumentation through extensions with permitted metadata, excluding sensitive tokens and payloads. |
-| Critical writes and retries | Agree backend idempotency and recovery before resending writes.                                          |
-| Multi-team adoption         | Explicit versions, migration notes and a test matrix matching actual platforms.                          |
+The proposed evolution would introduce opt-in capabilities based on verified team needs:
+
+| Future capability       | Purpose and strategy                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Observability           | Instrument duration, outcome and correlation through a contract and optional telemetry adapter.   |
+| Typed operation context | Supply middleware metadata for shared policies without turning it into client-side authorization. |
+| Configurable resilience | Add limited, cancellable retries; writes require backend idempotency agreements.                  |
+| Contract validation     | Reuse `decode` through optional schema and API-contract adapters.                                 |
+| Extended compatibility  | Test framework versions, browsers and runtimes actually used by consuming teams.                  |
+
+The [SDK evolution strategy](docs/evolution.md) details priority, extension points, acceptance criteria and gradual adoption without breaking consumers. These capabilities are future proposals, not current features.
 
 Current scope excludes real bank authentication, token renewal, automatic retry, cache, business encryption, GraphQL, durable persistence and a Federation application. Coexistence tests verify SDK isolation/contracts, not an entire microfrontend platform.
 
@@ -245,14 +252,14 @@ Current scope excludes real bank authentication, token renewal, automatic retry,
 
 ## Documentation
 
-| Guide                                    | Content                                                |
-| ---------------------------------------- | ------------------------------------------------------ |
-| [SDK](packages/http-sdk/README.md)       | Package overview and Quick Start                       |
-| [Architecture](docs/architecture.md)     | Diagrams, boundaries and decisions                     |
-| [Integration](docs/integration-guide.md) | Configuration, validation and framework examples       |
-| [Reference](docs/sdk-reference.md)       | Detailed contracts and behavior                        |
-| [Testing](docs/testing-strategy.md)      | Compatibility, commands and revision-specific evidence |
-| [Maintenance](docs/maintenance.md)       | Versions, publication and consumer upgrades            |
+| Guide                                    | Content                                                   |
+| ---------------------------------------- | --------------------------------------------------------- |
+| [SDK](packages/http-sdk/README.md)       | Package overview and Quick Start                          |
+| [Architecture](docs/architecture.md)     | Diagrams, boundaries and decisions                        |
+| [Integration](docs/integration-guide.md) | Configuration, validation and framework examples          |
+| [Reference](docs/sdk-reference.md)       | Detailed contracts and behavior                           |
+| [Testing](docs/testing-strategy.md)      | Compatibility, commands and revision-specific evidence    |
+| [Evolution](docs/evolution.md)           | Future capabilities, priorities and version compatibility |
 
 Each guide links to its Spanish counterpart.
 

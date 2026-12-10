@@ -46,6 +46,17 @@ The run's **Artifacts** section contains `test-reports` and `http-sdk-<commit-sh
 
 Independent-copy tests use an ESM harness, not a specific Federation host. Functional browser tests do not constitute an accessibility audit, performance benchmark or certification for additional runtimes.
 
+## Critical regression scenarios
+
+| Scenario                                             | Expected behavior                                                                        | Regression                                                                    |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Middleware changes the request destination           | Reject an origin or path-prefix escape before transport                                  | [Request boundaries](../packages/http-sdk/tests/request-boundaries.test.ts)   |
+| A decoder rejects or outlives cancellation           | Normalize invalid data and suppress late results; loading includes asynchronous decoding | [Asynchronous decoding](../packages/http-sdk/tests/async-decoding.test.ts)    |
+| Options inherit headers or decoder methods           | Preserve option values and the original decoder receiver in the Observable adapter       | [RxJS options](../packages/http-sdk/tests/rxjs-options.test.ts)               |
+| Loading observers start operations or unsubscribe    | Deliver ordered transitions and preserve independent subscriptions                       | [Loading store](../packages/http-sdk/tests/loading-store.test.ts)             |
+| Middleware returns with forwarded HTTP still pending | Abort pending transport and reject with `SDK_MIDDLEWARE_INCOMPLETE`                      | [Middleware lifetime](../packages/http-sdk/tests/middleware-lifetime.test.ts) |
+| Independent installed copies exchange errors         | Recognize compatible errors without sharing constructors and isolate client disposal     | [External copies](../tests/package/independent-copies.mjs)                    |
+
 ## Reproduce the checks
 
 From the repository root after installing the declared Node and pnpm versions:
@@ -70,4 +81,4 @@ The browser command needs ports 3001, 3443, 4200 and 4201 free. It builds both a
 
 The [workflow](../.github/workflows/ci.yml) runs lint, type checks, tests with coverage, Playwright with flaky-test failures enabled, and external installation before uploading the SDK package. Only a matching version tag can trigger the subsequent npm publication job.
 
-Applications consume their pinned public npm version. SDK unit and distribution tests validate the current source candidate; application tests validate their installed package. Updating a consumer's SDK version is an explicit adoption step after publication.
+Applications consume their pinned public npm version. SDK unit and distribution tests validate the current SDK source; application tests validate their installed package. Updating a consumer's SDK version is an explicit adoption step after publication.

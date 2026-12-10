@@ -2,6 +2,10 @@
 
 [Español](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## Unreleased
+
+- Ambos consumidores Angular adoptan la versión publicada `@neslijhan/http-sdk@0.1.2`, con dependencia exacta y lockfile actualizado.
+
 ## 0.1.2
 
 - Se publica el tarball validado con la ruta local explícita `./artifacts/`, evitando que npm lo interprete como una referencia Git.
