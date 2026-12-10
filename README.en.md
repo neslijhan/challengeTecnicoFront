@@ -258,4 +258,6 @@ Each guide links to its Spanish counterpart.
 
 ## AI assistance
 
-Codex supported architecture exploration, implementation, automated tests and documentation. Proposals were checked against challenge requirements and project verification.
+Codex was used as a supporting tool during the project's design, implementation, automated testing and documentation.
+
+Generated proposals were evaluated against the challenge requirements, considering architecture, maintainability, decoupling and quality. Technical decisions were guided by the project's needs and validated through automated tests.

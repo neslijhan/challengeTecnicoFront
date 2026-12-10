@@ -51,7 +51,7 @@ sequenceDiagram
   participant Transport as Injected transport
   participant Server as REST API
   App->>Client: get/post/put/delete with options
-  Note over Client: Capture decoder and options; validate request
+  Note over Client: Capture decoder and options, validate request
   Client->>Loading: Begin operation
   Client->>Pipeline: Execute with SDK-owned signal
   Pipeline->>Transport: Forward once, validate effective URL and headers

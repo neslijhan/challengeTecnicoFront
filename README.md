@@ -266,4 +266,6 @@ El alcance actual no incluye autenticación bancaria real, renovación de tokens
 
 ## Uso de IA
 
-Se utilizó Codex como herramienta de apoyo para explorar alternativas de arquitectura, implementar funcionalidades, preparar pruebas automatizadas y elaborar documentación. Las propuestas se contrastaron con los requisitos del caso y las verificaciones del proyecto.
+Se utilizó Codex como herramienta de apoyo durante el diseño, la implementación, las pruebas automatizadas y la documentación del proyecto.
+
+Las propuestas generadas fueron evaluadas y contrastadas con los requerimientos del caso, considerando criterios de arquitectura, mantenibilidad, desacoplamiento y calidad. Las decisiones técnicas se guiaron por las necesidades del proyecto y se validaron mediante pruebas automatizadas.
