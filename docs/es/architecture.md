@@ -51,10 +51,10 @@ sequenceDiagram
   participant Transport as Transporte inyectado
   participant Server as API REST
   App->>Client: get/post/put/delete con opciones
-  Note over Client: Capturar decoder y opciones; validar solicitud
+  Note over Client: Capturar decoder y opciones, validar solicitud
   Client->>Loading: Iniciar operación
   Client->>Pipeline: Ejecutar con señal propia del SDK
-  Pipeline->>Transport: Validar URL y headers finales; reenviar una vez
+  Pipeline->>Transport: Validar URL y headers finales, reenviar una vez
   Transport->>Server: Petición HTTP
   Server-->>Transport: Estado, headers y cuerpo
   Transport-->>Pipeline: TransportResponse
