@@ -1,0 +1,63 @@
+{
+  "name": "@frontend-platform/http-sdk",
+  "version": "0.1.0",
+  "description": "Framework-independent REST client with errors, cancellation and concurrent loading.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./rxjs": {
+      "types": "./dist/rxjs/index.d.ts",
+      "import": "./dist/rxjs/index.js"
+    },
+    "./angular": {
+      "types": "./dist/angular/index.d.ts",
+      "import": "./dist/angular/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "UNLICENSED",
+  "peerDependencies": {
+    "@angular/core": ">=18 <22",
+    "react": ">=18.2 <20",
+    "rxjs": ">=7.8.0 <8"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@angular/core": "21.2.27",
+    "@angular/compiler": "21.2.27",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "rxjs": "7.8.2"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules
+dist
+pnpm-lock.yaml
+artifacts
+.angular
+coverage
+playwright-report
+test-results
+CASO_TECNICO.md
+IMPLEMENTACION_CODEX.md
+apps/transactions-react/

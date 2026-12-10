@@ -1,0 +1,8 @@
+packages:
+  - 'apps/accounts-angular'
+  - 'apps/movements-angular'
+  - 'packages/*'
+  - 'mocks/*'
+onlyBuiltDependencies:
+  - esbuild
+  - '@parcel/watcher'

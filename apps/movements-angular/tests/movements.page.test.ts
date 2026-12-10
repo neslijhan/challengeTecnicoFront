@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import '@angular/compiler';
+import {
+  EnvironmentInjector,
+  Injector,
+  createEnvironmentInjector,
+  runInInjectionContext,
+} from '@angular/core';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createHttpClient,
+  HttpError,
+  type HttpTransport,
+  type TransportResponse,
+} from '@frontend-platform/http-sdk';
+import { DEMO_SESSION, MOVEMENTS_HTTP, PRODUCTS_HTTP } from '../src/promise-http.providers';
+import { createDemoSession } from '../src/demo-session';
+import { sessionMiddleware } from '../src/session.middleware';
+import { MovementsPage } from '../src/app/movements/movements.page';
+
+describe('página Angular de movimientos con promesas', () => {
+  it('bloquea doble envío síncrono, conserva céntimos exactos y refresca después de éxito', async () => {
+    let completePost: ((value: TransportResponse) => void) | undefined;
+    const account = { id: 'a1', name: 'Cuenta ficticia', number: '0001' };
+    const movement = {
+      id: 'm-new',
+      accountId: 'a1',
+      amount: 1029,
+      type: 'DEPOSIT',
+      description: 'Registro ficticio',
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+    const transport = vi.fn<HttpTransport>().mockImplementation(async (request) => {
+      if (request.method === 'POST')
+        return new Promise((resolve) => {
+          completePost = resolve;
+        });
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify(request.url.includes('/accounts') ? [account] : []),
+      };
+    });
+    const products = createHttpClient({
+      baseURL: 'https://localhost:3443/api/products/v1',
+      transport,
+    });
+    const movements = createHttpClient({
+      baseURL: 'https://localhost:3443/api/movements/v1',
+      transport,
+    });
+    const scope = createEnvironmentInjector(
+      [
+        { provide: PRODUCTS_HTTP, useValue: products },
+        { provide: MOVEMENTS_HTTP, useValue: movements },
+        { provide: DEMO_SESSION, useFactory: createDemoSession },
+      ],
+      Injector.NULL as EnvironmentInjector,
+    );
+    try {
+      const page = runInInjectionContext(scope, () => new MovementsPage());
+      await vi.waitFor(() => expect(page.canRegister()).toBe(true));
+      const form = document.createElement('form');
+      form.innerHTML =
+        '<input name="accountId" value="a1"><input name="amount" value="10.29"><input name="type" value="DEPOSIT"><input name="description" value="Registro ficticio">';
+      const event = new Event('submit', { cancelable: true });
+      Object.defineProperty(event, 'target', { value: form });
+      const pending = page.submit(event);
+      const duplicate = page.submit(event);
+      expect(page.submitting()).toBe(true);
+      await vi.waitFor(() => expect(completePost).toBeDefined());
+      expect(transport.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(1);
+      const post = transport.mock.calls.find(([request]) => request.method === 'POST')![0];
+      expect(JSON.parse(post.body ?? '{}')).toEqual({
+        accountId: 'a1',
+        amount: 1029,
+        type: 'DEPOSIT',
+        description: 'Registro ficticio',
+      });
+      completePost!({ status: 201, headers: {}, body: JSON.stringify(movement) });
+      await Promise.all([pending, duplicate]);
+      expect(page.submitting()).toBe(false);
+      expect(page.create.data()?.id).toBe('m-new');
+      await vi.waitFor(() =>
+        expect(
+          transport.mock.calls.filter(
+            ([request]) => request.method === 'GET' && request.url.includes('/movements'),
+          ),
+        ).toHaveLength(2),
+      );
+    } finally {
+      scope.destroy();
+      products.dispose();
+      movements.dispose();
+    }
+  });
+
+  it.each(['scenario', 'session', 'pagination'] as const)(
+    'descarta el detalle anterior al cambiar %s',
+    async (change) => {
+      const account = { id: 'a1', name: 'Cuenta ficticia', number: '•••• 0001' };
+      const movement = {
+        id: 'm1',
+        accountId: 'a1',
+        amount: 100,
+        type: 'DEPOSIT',
+        description: 'Detalle ficticio',
+        createdAt: '2026-01-01T00:00:00Z',
+      };
+      const transport: HttpTransport = async (request) => {
+        const path = new URL(request.url).pathname;
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify(
+            path.endsWith('/accounts')
+              ? [account]
+              : path.endsWith('/movements')
+                ? [movement]
+                : movement,
+          ),
+        };
+      };
+      const client = createHttpClient({ baseURL: 'https://localhost:3443', transport });
+      const scope = createEnvironmentInjector(
+        [
+          { provide: PRODUCTS_HTTP, useValue: client },
+          { provide: MOVEMENTS_HTTP, useValue: client },
+          { provide: DEMO_SESSION, useFactory: createDemoSession },
+        ],
+        Injector.NULL as EnvironmentInjector,
+      );
+      try {
+        const page = runInInjectionContext(scope, () => new MovementsPage());
+        await vi.waitFor(() => expect(page.accounts.status()).toBe('success'));
+        page.showDetail('m1');
+        await vi.waitFor(() => expect(page.detail.status()).toBe('success'));
+        expect(page.detailAccount()).toEqual(account);
+        if (change === 'scenario') page.updateQuery({ scenario: 'malformed' });
+        if (change === 'session') page.selectSession('expired');
+        if (change === 'pagination') page.changePage(1);
+        expect(page.detail.data()).toBeUndefined();
+        expect(page.detail.status()).toBe('idle');
+        expect(page.selectedMovementId()).toBeUndefined();
+        expect(page.detailAccount()).toBeUndefined();
+      } finally {
+        scope.destroy();
+        client.dispose();
+      }
+    },
+  );
+
+  it('agrupa dos respuestas 401 en el aviso funcional sin ocultar errores diferentes', async () => {
+    const session = createDemoSession();
+    const client = createHttpClient({
+      baseURL: 'https://localhost:3443',
+      middleware: [sessionMiddleware(session.token, session.unauthorized)],
+      transport: async () => ({
+        status: 401,
+        headers: {},
+        body: JSON.stringify({ code: 'SESSION_EXPIRED' }),
+      }),
+    });
+    const scope = createEnvironmentInjector(
+      [
+        { provide: PRODUCTS_HTTP, useValue: client },
+        { provide: MOVEMENTS_HTTP, useValue: client },
+        { provide: DEMO_SESSION, useValue: session },
+      ],
+      Injector.NULL as EnvironmentInjector,
+    );
+    try {
+      const page = runInInjectionContext(scope, () => new MovementsPage());
+      await vi.waitFor(() => expect(page.list.status()).toBe('error'));
+      await vi.waitFor(() => expect(page.accounts.status()).toBe('error'));
+      // La respuesta del backend decide el título incluso si el selector todavía indica válida.
+      expect(session.mode()).toBe('valid');
+      expect(page.sessionError()?.title).toBe('Tu sesión expiró');
+      expect(page.showOperationError(page.list.failure())).toBe(false);
+      expect(page.showOperationError(page.accounts.failure())).toBe(false);
+      expect(page.showOperationError(new HttpError('SDK_HTTP_FAILURE', { status: 503 }))).toBe(
+        true,
+      );
+    } finally {
+      scope.destroy();
+      client.dispose();
+    }
+  });
+});

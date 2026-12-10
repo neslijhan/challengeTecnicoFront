@@ -1,0 +1,40 @@
+{
+  "name": "frontend-platform-engineering",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.23.2 <23"
+  },
+  "scripts": {
+    "dev": "pnpm cert:dev && pnpm build:sdk && concurrently -k -n sdk,mock,https,cuentas,movimientos \"pnpm --filter @frontend-platform/http-sdk dev\" \"pnpm --filter @demo/mock-server dev\" \"pnpm --filter @demo/mock-server dev:https\" \"pnpm --filter @demo/accounts-angular dev\" \"pnpm --filter @demo/movements-angular dev\"",
+    "build:sdk": "pnpm --filter @frontend-platform/http-sdk build",
+    "build": "pnpm build:sdk && pnpm --filter @demo/accounts-angular build && pnpm --filter @demo/movements-angular build",
+    "lint": "eslint . && node scripts/check-boundaries.mjs && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm build:sdk && tsc -p tsconfig.tests.json --noEmit && pnpm --filter @demo/accounts-angular typecheck && pnpm --filter @demo/movements-angular typecheck",
+    "test": "pnpm build:sdk && vitest run",
+    "test:e2e": "pnpm cert:dev && pnpm build && playwright test",
+    "test:e2e:isolated": "pnpm cert:dev && pnpm build:sdk && node scripts/test-e2e-isolated.mjs",
+    "pack:sdk": "pnpm build:sdk && node scripts/pack-sdk.mjs",
+    "test:package": "pnpm pack:sdk && node scripts/test-package.mjs",
+    "cert:dev": "node scripts/create-dev-cert.mjs",
+    "dev:promises": "pnpm dev"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "typescript-eslint": "8.75.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.19.15",
+    "tsx": "4.21.0",
+    "concurrently": "9.2.1",
+    "@frontend-platform/http-sdk": "workspace:*",
+    "rxjs": "7.8.2"
+  }
+}

@@ -1,0 +1,269 @@
+<header>
+  <div class="brand">FP <span>Frontend Platform</span></div>
+  <nav aria-label="Aplicaciones">
+    <a href="http://localhost:4200">Cuentas · Angular ↗</a>
+    <a href="/" aria-current="page">Movimientos · Angular</a>
+  </nav>
+</header>
+<main>
+  <p class="eyebrow">CONSUMIDOR C / ANGULAR + PROMESAS</p>
+  <h1>Tus movimientos</h1>
+  <p class="intro">
+    Consulta y registra operaciones simuladas. <strong>Datos ficticios</strong>, sin cambios de
+    saldo.
+  </p>
+
+  <section class="toolbar" aria-label="Escenarios de demostración">
+    <label
+      >Sesión simulada
+      <select
+        #sessionMode
+        [value]="session.mode()"
+        [disabled]="submitting()"
+        (change)="selectSession(sessionMode.value)"
+      >
+        <option value="valid">Válida</option>
+        <option value="expired">Expirada</option>
+        <option value="readonly">Solo lectura</option>
+        <option value="anonymous">Sin sesión</option>
+      </select>
+    </label>
+    <button type="button" [disabled]="submitting()" (click)="selectSession('valid')">
+      Restaurar sesión
+    </button>
+    <label
+      >Escenario
+      <select
+        #scenario
+        [value]="query().scenario"
+        [disabled]="submitting()"
+        (change)="updateQuery({ scenario: scenario.value })"
+      >
+        <option value="normal">Normal</option>
+        <option value="slow">Carga lenta</option>
+        <option value="error">Error del servicio</option>
+        <option value="empty">Sin resultados</option>
+        <option value="malformed">Respuesta inválida</option>
+      </select>
+    </label>
+    <label
+      >Tiempo máximo
+      <select
+        #timeout
+        [value]="query().timeout"
+        [disabled]="submitting()"
+        (change)="updateQuery({ timeout: +timeout.value })"
+      >
+        <option value="5000">5 segundos</option>
+        <option value="50">50 ms · probar carga lenta</option>
+      </select>
+    </label>
+    <span aria-live="polite">Solicitudes activas: {{ activeCount() }}</span>
+  </section>
+  @if (query().scenario === 'malformed') {
+  <p class="scenario-note" role="note">
+    Este escenario envía una respuesta incompatible para probar la validación. Selecciona «Normal»
+    para recuperar la consulta.
+  </p>
+  } @if (sessionError(); as error) {
+  <section role="alert" class="error" aria-labelledby="session-error-title">
+    <h2 id="session-error-title">{{ error.title }}</h2>
+    <p>{{ error.message }}</p>
+    @if (sessionFailure(); as failure) {
+    <details class="error-technical">
+      <summary>Información técnica</summary>
+      <p>
+        HTTP {{ failure.details.status }} · {{ failure.sdkCode }} @if (failure.details.code) { · {{
+        failure.details.code }} }
+      </p>
+      @if (failure.details.correlationId) {
+      <p class="reference">Referencia: {{ failure.details.correlationId }}</p>
+      }
+    </details>
+    }
+  </section>
+  }
+
+  <div class="columns">
+    <section aria-labelledby="history-title">
+      <h2 id="history-title">Historial</h2>
+      @if (list.status() === 'loading') {
+      <div class="status">
+        <p role="status">Cargando movimientos…</p>
+        <button type="button" (click)="list.cancel()">Cancelar consulta</button>
+      </div>
+      } @if (list.status() === 'cancelled') {
+      <p role="status">Consulta cancelada.</p>
+      } @if (showOperationError(list.failure()) && list.error(); as error) {
+      <div role="alert" class="error">
+        <h3>{{ error.title }}</h3>
+        <p>{{ error.message }}</p>
+        <small
+          >{{ list.failure()?.sdkCode }} @if (list.failure()?.details?.code) { · {{
+          list.failure()?.details?.code }} }</small
+        >
+        @if (list.failure()?.details?.correlationId) {
+        <p class="reference">Referencia: {{ list.failure()?.details?.correlationId }}</p>
+        }
+        <button type="button" (click)="loadList()">Reintentar consulta</button>
+      </div>
+      } @if (list.status() === 'success') {
+      <ul class="movement-list">
+        @for (movement of list.data(); track movement.id) {
+        <li class="card" [class.selected]="selectedMovementId() === movement.id">
+          <span class="pill">{{ movement.type === 'DEPOSIT' ? 'Abono' : 'Retiro' }}</span>
+          <h3>{{ movement.description }}</h3>
+          <p class="balance">{{ money(movement.amount) }}</p>
+          <button
+            type="button"
+            [attr.aria-expanded]="selectedMovementId() === movement.id"
+            [attr.aria-controls]="selectedMovementId() === movement.id ? 'movement-detail' : null"
+            (click)="showDetail(movement.id)"
+          >
+            Ver detalle de {{ movement.id }}
+          </button>
+        </li>
+        } @empty {
+        <li class="empty">No hay movimientos disponibles.</li>
+        }
+      </ul>
+      }
+      <div class="pagination" aria-label="Paginación">
+        <button
+          type="button"
+          [disabled]="query().page === 1 || list.status() === 'loading'"
+          (click)="changePage(-1)"
+        >
+          Anterior
+        </button>
+        <span>Página {{ query().page }}</span>
+        <button
+          type="button"
+          [disabled]="list.status() !== 'success' || (list.data()?.length ?? 0) < query().pageSize"
+          (click)="changePage(1)"
+        >
+          Siguiente
+        </button>
+      </div>
+    </section>
+
+    <aside class="movement-sidebar" aria-label="Detalle y registro de movimientos">
+      @if (selectedMovementId(); as movementId) {
+      <section
+        id="movement-detail"
+        class="card detail"
+        aria-labelledby="detail-title"
+        [attr.aria-busy]="detail.status() === 'loading'"
+      >
+        <div class="detail-heading">
+          <h2 id="detail-title">Detalle del movimiento</h2>
+          <button type="button" class="secondary" (click)="closeDetail()">Cerrar detalle</button>
+        </div>
+        @if (detail.status() === 'loading') {
+        <p role="status">Cargando detalle…</p>
+        <button type="button" (click)="detail.cancel()">Cancelar detalle</button>
+        } @if (detail.status() === 'cancelled') {
+        <p role="status">Consulta de detalle cancelada.</p>
+        } @if (showOperationError(detail.failure()) && detail.error(); as error) {
+        <div role="alert" class="error">
+          <h3>{{ error.title }}</h3>
+          <p>{{ error.message }}</p>
+          <small>{{ detail.failure()?.sdkCode }}</small>
+        </div>
+        } @if (detail.status() === 'error' || detail.status() === 'cancelled') {
+        <button type="button" (click)="showDetail(movementId)">Reintentar detalle</button>
+        } @if (detail.data(); as movement) {
+        <span class="pill" [class.withdrawal]="movement.type === 'WITHDRAWAL'">
+          {{ movement.type === 'DEPOSIT' ? 'Abono' : 'Retiro' }}
+        </span>
+        <p class="detail-amount" [class.withdrawal]="movement.type === 'WITHDRAWAL'">
+          {{ movement.type === 'DEPOSIT' ? '+' : '−' }} {{ money(movement.amount) }}
+        </p>
+        <h3 class="detail-description">{{ movement.description }}</h3>
+        <dl class="detail-facts">
+          <div>
+            <dt>Cuenta asociada</dt>
+            <dd>
+              @if (detailAccount(); as account) {
+              <span>{{ account.name }}</span
+              ><span class="account-number">{{ account.number }}</span>
+              } @else { Cuenta no disponible }
+            </dd>
+          </div>
+          <div>
+            <dt>Fecha y hora</dt>
+            <dd>{{ movement.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Referencia del movimiento</dt>
+            <dd>{{ movement.id }}</dd>
+          </div>
+        </dl>
+        <p class="detail-note">Registro de demostración. No representa una transferencia real.</p>
+        }
+      </section>
+      }
+      <section class="card" aria-labelledby="register-title">
+        <h2 id="register-title">Registrar movimiento</h2>
+        <p>Simulación en memoria. No modifica saldos.</p>
+        @if (accounts.status() === 'loading') {
+        <p role="status">Cargando cuentas…</p>
+        } @if (showOperationError(accounts.failure()) && accounts.error(); as error) {
+        <div class="error" role="alert">
+          <h3>{{ error.title }}</h3>
+          <p>{{ error.message }}</p>
+          <button type="button" (click)="loadAccounts()">Reintentar cuentas</button>
+        </div>
+        } @if (accounts.status() === 'success' && !accounts.data()?.length) {
+        <p>No hay cuentas disponibles.</p>
+        }
+        <form (submit)="submit($event)">
+          <fieldset [disabled]="!canRegister()">
+            <legend>Datos del movimiento</legend>
+            <label
+              >Cuenta
+              <select name="accountId" required>
+                @for (account of accounts.data(); track account.id) {
+                <option [value]="account.id">{{ account.name }} · {{ account.number }}</option>
+                }
+              </select>
+            </label>
+            <label
+              >Tipo<select name="type">
+                <option value="DEPOSIT">Abono</option>
+                <option value="WITHDRAWAL">Retiro</option>
+              </select></label
+            >
+            <label
+              >Importe en soles<input
+                name="amount"
+                type="text"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+                pattern="[0-9]+(\.[0-9]{1,2})?"
+            /></label>
+            <label>Descripción<input name="description" maxlength="100" required /></label>
+            <button type="submit">
+              {{ submitting() ? 'Registrando…' : 'Registrar movimiento' }}
+            </button>
+          </fieldset>
+        </form>
+        @if (formError()) {
+        <p role="alert" class="error">{{ formError() }}</p>
+        } @if (showOperationError(create.failure()) && create.error(); as error) {
+        <div role="alert" class="error">
+          <h3>{{ error.title }}</h3>
+          <p>{{ error.message }}</p>
+          <small>{{ create.failure()?.sdkCode }} · {{ create.failure()?.details?.code }}</small>
+        </div>
+        } @if (create.status() === 'success') {
+        <p role="status" class="success">Movimiento {{ create.data()?.id }} registrado.</p>
+        } @if (create.status() === 'loading') {
+        <p role="status">Registrando movimiento…</p>
+        }
+      </section>
+    </aside>
+  </div>
+</main>
+<footer>Demostración local · Datos y sesiones ficticios · Angular + SDK de promesas</footer>

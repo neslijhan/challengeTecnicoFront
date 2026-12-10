@@ -1,0 +1,11 @@
+{
+  "name": "@demo/mock-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "start:https": "tsx src/https-main.ts",
+    "dev:https": "tsx watch src/https-main.ts"
+  }
+}

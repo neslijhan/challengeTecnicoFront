@@ -1,0 +1,35 @@
+<h1>Tus cuentas</h1>
+<p class="intro">Consulta tus saldos y explora el detalle de cada cuenta.</p>
+<section class="toolbar" aria-label="Escenarios de demostración">
+  <label
+    >Escenario
+    <select #scenario (change)="load(scenario.value)">
+      <option value="normal">Normal</option>
+      <option value="slow">Carga lenta</option>
+      <option value="error">Error del servicio</option>
+      <option value="empty">Sin resultados</option>
+    </select></label
+  ><button (click)="load(scenario.value)">Actualizar</button>
+</section>
+@if (list.status() === 'loading') {
+<p role="status">Cargando cuentas…</p>
+} @if (list.status() === 'error') {
+<div role="alert" class="error">
+  <p>{{ list.error() }}</p>
+  <button (click)="scenario.value = 'normal'; load('normal')">Reintentar</button>
+</div>
+} @if (list.status() === 'success') {
+<section class="cards" aria-label="Cuentas">
+  @for (account of list.data(); track account.id) {
+  <article class="card">
+    <span class="pill">{{ account.currency }}</span>
+    <h2>{{ account.name }}</h2>
+    <p>{{ account.number }}</p>
+    <p class="balance">{{ account.balance / 100 | currency: 'PEN' : 'symbol' : '1.2-2' }}</p>
+    <a [routerLink]="['/', account.id]">Ver detalle →</a>
+  </article>
+  } @empty {
+  <p>No hay cuentas disponibles.</p>
+  }
+</section>
+}

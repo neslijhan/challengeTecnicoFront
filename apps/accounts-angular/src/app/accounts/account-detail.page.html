@@ -1,0 +1,44 @@
+<a routerLink="/">← Volver a cuentas</a>
+<h1>Detalle de cuenta</h1>
+@if (detail.status() === 'loading') {
+<p role="status">Cargando detalle…</p>
+} @if (detail.status() === 'error') {
+<div role="alert" class="error">
+  <p>{{ detail.error() }}</p>
+  <button (click)="load()">Reintentar</button>
+</div>
+} @if (detail.data(); as account) {
+<article class="card">
+  <h2>{{ account.name }}</h2>
+  <dl>
+    <dt>Número de demostración</dt>
+    <dd>{{ account.number }}</dd>
+    <dt>Moneda</dt>
+    <dd>{{ account.currency }}</dd>
+    <dt>Saldo disponible</dt>
+    <dd class="balance">{{ account.balance / 100 | currency: 'PEN' : 'symbol' : '1.2-2' }}</dd>
+  </dl>
+</article>
+}
+<section aria-labelledby="recent-movements-title">
+  <h2 id="recent-movements-title">Movimientos recientes</h2>
+  @if (movements.status() === 'loading') {
+  <p role="status">Cargando movimientos de la cuenta…</p>
+  } @if (movements.status() === 'error') {
+  <div role="alert" class="error">
+    <p>{{ movements.error() }}</p>
+    <button (click)="load()">Reintentar consulta</button>
+  </div>
+  } @if (movements.data(); as items) {
+  <ul class="movement-list">
+    @for (movement of items; track movement.id) {
+    <li class="card">
+      <h3>{{ movement.description }}</h3>
+      <p>{{ movement.amount / 100 | currency: 'PEN' : 'symbol' : '1.2-2' }}</p>
+    </li>
+    } @empty {
+    <li>No hay movimientos para esta cuenta.</li>
+    }
+  </ul>
+  }
+</section>

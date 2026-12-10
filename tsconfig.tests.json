@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "packages/http-sdk/src/**/*.ts",
+    "packages/http-sdk/tests/**/*.ts",
+    "mocks/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "apps/accounts-angular/tests/**/*.test.ts",
+    "apps/movements-angular/tests/**/*.test.ts"
+  ]
+}

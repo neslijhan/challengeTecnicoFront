@@ -1,0 +1,37 @@
+import '@angular/compiler';
+import assert from 'node:assert/strict';
+import { createEnvironmentInjector, EnvironmentInjector, Injector, runInInjectionContext } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { provideHttpSdk, injectHttpClient } from '@frontend-platform/http-sdk/angular';
+import { HttpSdkProvider, useHttpClient } from '@frontend-platform/http-sdk/react';
+import type { HttpApiConfigurations, HttpClient, HttpTransport } from '@frontend-platform/http-sdk';
+
+const urls: string[] = [];
+const transport: HttpTransport = async (request) => {
+  urls.push(request.url);
+  return { status: 200, headers: {}, body: '{}' };
+};
+const apis = {
+  products: { baseURL: 'https://example.test/api/products/v1', transport },
+  movements: { baseURL: 'https://example.test/api/movements/v1', transport },
+} satisfies HttpApiConfigurations;
+const scope = createEnvironmentInjector([provideHttpSdk(apis)], Injector.NULL as EnvironmentInjector);
+const products = runInInjectionContext(scope, () => injectHttpClient('products'));
+const movements = runInInjectionContext(scope, () => injectHttpClient('movements'));
+await firstValueFrom(products.get('/accounts'));
+await firstValueFrom(movements.get('/movements'));
+assert.deepEqual(urls, ['https://example.test/api/products/v1/accounts', 'https://example.test/api/movements/v1/movements']);
+scope.destroy();
+await assert.rejects(firstValueFrom(products.get('/accounts')), { sdkCode: 'SDK_CLIENT_DISPOSED' });
+
+function Consumer() {
+  const client: HttpClient = useHttpClient('products');
+  return createElement('span', null, String(client.loading.getSnapshot().activeCount));
+}
+// El Provider espera al montaje antes de crear recursos; SSR devuelve su fallback.
+const html = renderToString(createElement(HttpSdkProvider, { apis, fallback: 'Preparando', children: createElement(Consumer) }));
+assert.equal(html, 'Preparando');
+assert.throws(() => renderToString(createElement(Consumer)), /requiere un HttpSdkProvider/);
+console.log('Installed Angular/React entries: public types, named bases, injector disposal and React fallback OK.');
