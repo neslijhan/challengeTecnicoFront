@@ -7,6 +7,6 @@ for (const file of readdirSync(destination))
   if (file.endsWith('.tgz')) rmSync(resolve(destination, file));
 execFileSync(
   'pnpm',
-  ['--filter', '@frontend-platform/http-sdk', 'pack', '--pack-destination', destination],
+  ['--filter', '@neslijhan/http-sdk', 'pack', '--pack-destination', destination],
   { stdio: 'inherit' },
 );

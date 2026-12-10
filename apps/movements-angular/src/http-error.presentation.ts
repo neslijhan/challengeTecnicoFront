@@ -1,4 +1,4 @@
-import type { HttpError, SdkErrorCode } from '@frontend-platform/http-sdk';
+import type { HttpError, SdkErrorCode } from '@neslijhan/http-sdk';
 
 /** Contenido visual propio de esta aplicación; no forma parte del contrato del SDK. */
 export interface ErrorPresentation {

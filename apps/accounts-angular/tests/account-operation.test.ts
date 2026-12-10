@@ -2,7 +2,7 @@ import '@angular/compiler';
 import { DestroyRef } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
-import { HttpError } from '@frontend-platform/http-sdk';
+import { HttpError } from '@neslijhan/http-sdk';
 import { accountOperation } from '../src/app/accounts/account-operation';
 class Owner extends DestroyRef {
   override destroyed = false;

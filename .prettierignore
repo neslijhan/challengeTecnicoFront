@@ -6,8 +6,7 @@ artifacts
 coverage
 playwright-report
 test-results
-playwright-pages-report
-test-pages-results
 CASO_TECNICO.md
 IMPLEMENTACION_CODEX.md
 apps/transactions-react/
+vendor

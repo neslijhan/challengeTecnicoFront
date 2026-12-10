@@ -7,11 +7,10 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.angular/**',
       'artifacts/**',
+      'vendor/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
-      'playwright-pages-report/**',
-      'test-pages-results/**',
       'apps/transactions-react/**',
     ],
   },
@@ -35,10 +34,10 @@ export default tseslint.config(
           patterns: [
             {
               group: [
-                '@frontend-platform/http-sdk/*',
-                '!@frontend-platform/http-sdk/rxjs',
-                '!@frontend-platform/http-sdk/angular',
-                '!@frontend-platform/http-sdk/react',
+                '@neslijhan/http-sdk/*',
+                '!@neslijhan/http-sdk/rxjs',
+                '!@neslijhan/http-sdk/angular',
+                '!@neslijhan/http-sdk/react',
                 '**/http-sdk/src/**',
                 '**/apps/**',
               ],

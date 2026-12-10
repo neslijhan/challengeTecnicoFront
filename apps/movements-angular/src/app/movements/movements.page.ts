@@ -7,8 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { accountsUrl, isPagesDemo } from '../../pages-demo';
-import type { HttpError } from '@frontend-platform/http-sdk';
+import type { HttpError } from '@neslijhan/http-sdk';
 import { presentHttpError } from '../../http-error.presentation';
 import {
   DEMO_SESSION,
@@ -56,8 +55,7 @@ function readMovementForm(
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MovementsPage {
-  readonly accountsUrl = accountsUrl;
-  readonly isPagesDemo = isPagesDemo;
+  readonly accountsUrl = 'http://localhost:4200';
   private readonly owner = inject(DestroyRef);
   private readonly productsClient = inject(PRODUCTS_HTTP);
   private readonly movementsClient = inject(MOVEMENTS_HTTP);
@@ -67,6 +65,7 @@ export class MovementsPage {
   readonly list = promiseOperation<Movement[]>(this.owner);
   readonly detail = promiseOperation<Movement>(this.owner);
   readonly selectedMovementId = signal<string | undefined>(undefined);
+  private detailOpener: HTMLButtonElement | undefined;
   readonly detailAccount = computed(() => {
     const movement = this.detail.data();
     return this.accounts.data()?.find((account) => account.id === movement?.accountId);
@@ -125,7 +124,7 @@ export class MovementsPage {
 
   loadList() {
     // El detalle pertenece al contexto del historial que se está consultando.
-    this.closeDetail();
+    this.resetDetail();
     const query = this.query();
     void this.list.run((signal) => this.api.list(query, signal));
   }
@@ -140,13 +139,23 @@ export class MovementsPage {
     this.loadList();
   }
 
-  showDetail(id: string) {
+  showDetail(id: string, opener?: HTMLButtonElement) {
+    // Un reintento conserva el botón original; cambiar de movimiento sustituye esa referencia.
+    if (opener || this.selectedMovementId() !== id) this.detailOpener = opener;
     this.selectedMovementId.set(id);
     const query = this.query();
     void this.detail.run((signal) => this.api.detail(id, query, signal));
   }
 
   closeDetail() {
+    const opener = this.detailOpener;
+    this.resetDetail();
+    // El historial sigue en el DOM: el foco se puede restituir sin temporizadores.
+    if (opener?.isConnected) opener.focus();
+  }
+
+  private resetDetail() {
+    this.detailOpener = undefined;
     this.selectedMovementId.set(undefined);
     this.detail.reset();
   }
@@ -154,6 +163,8 @@ export class MovementsPage {
   selectSession(mode: string) {
     if (!['valid', 'expired', 'readonly', 'anonymous'].includes(mode) || this.submitting()) return;
     this.session.select(mode as SessionMode);
+    this.create.reset();
+    this.formError.set('');
     this.loadAccounts();
     this.loadList();
   }

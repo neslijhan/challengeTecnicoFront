@@ -19,11 +19,11 @@ pnpm dev
 - Mock HTTP: http://localhost:3001/health
 - Mock HTTPS: https://localhost:3443/health
 
-`pnpm dev` compila primero el SDK y mantiene sus declaraciones/JavaScript en watch junto a los cuatro servidores. Ctrl+C detiene el conjunto. Si tu distribución de Node no incluye Corepack, instala pnpm 10.34.9 siguiendo su [guía oficial](https://pnpm.io/installation).
+`pnpm dev` levanta los cuatro servidores. Ambas apps utilizan `@neslijhan/http-sdk@0.1.0`, descargado del registro público de npm al instalar dependencias. Ctrl+C detiene el conjunto. Si tu distribución de Node no incluye Corepack, instala pnpm 10.34.9 siguiendo su [guía oficial](https://pnpm.io/installation).
 
 Los selectores de escenario permiten observar latencia, errores y listas vacías. En Cuentas, **Reintentar** restablece el escenario normal. En Movimientos, el escenario de error también afecta al registro: no se crea una operación cuando devuelve 503.
 
-`pnpm dev:promises` es un alias de `pnpm dev`: ambos levantan las dos aplicaciones Angular, los mocks HTTP3001/HTTPS3443 y el watch del SDK. Abre primero https://localhost:3443/health y acepta la excepción del certificado local de desarrollo para consultar Movimientos. Requiere OpenSSL con soporte de `-addext`. El certificado y la clave se generan en artifacts, sin instalar confianza global. Ejecuta un solo comando de desarrollo a la vez. [Casos y guía HTTPS](docs/https-demo.md).
+`pnpm dev:promises` es un alias de `pnpm dev`: ambos levantan las dos aplicaciones Angular, los mocks HTTP3001/HTTPS3443. Abre primero https://localhost:3443/health y acepta la excepción del certificado local de desarrollo para consultar Movimientos. Requiere OpenSSL con soporte de `-addext`. El certificado y la clave se generan en artifacts, sin instalar confianza global. Ejecuta un solo comando de desarrollo a la vez. [Casos y guía HTTPS](docs/https-demo.md).
 
 ## Arquitectura
 
@@ -39,14 +39,14 @@ flowchart LR
   T --> M[Mock REST]
 ```
 
-Las flechas del diagrama representan dependencias y, en Fetch → mock, comunicación HTTP. El núcleo nunca importa adaptadores. No existen imports entre aplicaciones. Cada consumidor depende de `@frontend-platform/http-sdk` mediante `workspace:*`, con exports dirigidos a `dist`, sin aliases hacia el código fuente.
+Las flechas del diagrama representan dependencias y, en Fetch → mock, comunicación HTTP. El núcleo nunca importa adaptadores. No existen imports entre aplicaciones. Cada consumidor depende de `@neslijhan/http-sdk` mediante la versión exacta `0.1.0` publicada en npm, con exports dirigidos al `dist` del paquete instalado, sin aliases hacia el código fuente. La dependencia `workspace:*` de la raíz se utiliza únicamente para desarrollar y probar el SDK local.
 
 - `packages/http-sdk`: producto distribuible con núcleo sin dependencias de runtime e integraciones Angular, React y RxJS opcionales.
 - `apps/accounts-angular`: rutas lazy y servicio, modelos y estado locales a Cuentas.
 - `apps/movements-angular`: promesas de la raíz del SDK, DI local, middleware de sesión y escenarios HTTPS.
 - `mocks/server`: servicio HTTP en memoria, independiente de las aplicaciones.
 - `tests`: integración contra HTTP real y E2E.
-- `scripts`: límites arquitectónicos, empaquetado y consumo externo.
+- `scripts`: certificado local HTTPS, empaquetado y prueba de instalación externa.
 
 La entrega contiene únicamente los dos consumidores Angular. `apps/transactions-react/` se conserva como referencia local, ignorada por Git y excluida del workspace, builds y pruebas de consumidores. La entrada opcional `/react` del SDK conserva sus pruebas unitarias y de instalación externa.
 
@@ -59,7 +59,7 @@ La separación de puertos/adaptadores permite sustituir Fetch sin cambiar el cli
 Las dos aplicaciones registran bases ficticias del mock: products en `/api/products/v1` y movements en `/api/movements/v1`. Cuentas usa provideHttpSdk/injectHttpClient sobre HTTP y muestra movimientos recientes. Movimientos usa createHttpClient e InjectionToken locales sobre HTTPS y consulta las cuentas disponibles para su formulario. Cada ámbito dispone sus clientes al finalizar. [Configuración y ciclo de vida](docs/integration-guide.md).
 
 ```ts
-import { createHttpClient } from '@frontend-platform/http-sdk';
+import { createHttpClient } from '@neslijhan/http-sdk';
 
 const client = createHttpClient({
   baseURL: 'http://localhost:3001',
@@ -85,17 +85,50 @@ pnpm test:e2e
 pnpm test:package
 ```
 
-`pnpm test:e2e:isolated` usa cuatro puertos libres y builds separados en artifacts, sin detener servidores existentes. `test:e2e` construye las aplicaciones y arranca servidores propios: deja libres 3001, 3443, 4200 y 4201. Ambos comandos generan el certificado local; Playwright admite ese certificado únicamente en el escenario HTTPS y su healthcheck. `test:package` genera el `.tgz`, lo instala en un directorio temporal fuera del monorepo y verifica tipos, ejecución y bloqueo de imports privados. No publica en npm.
+`pnpm test:e2e` construye las aplicaciones y arranca servidores propios: deja libres 3001, 3443, 4200 y 4201. El comando genera el certificado local; Playwright admite ese certificado únicamente en el escenario HTTPS y su healthcheck. `test:package` genera el `.tgz`, lo instala en un directorio temporal fuera del monorepo y verifica tipos, ejecución y bloqueo de imports privados. No publica en npm.
 
-Para instalarlo en otro proyecto:
+## Publicación en npm
+
+El paquete público [@neslijhan/http-sdk](https://www.npmjs.com/package/@neslijhan/http-sdk) está publicado en npm. Los dos consumidores declaran `"@neslijhan/http-sdk": "0.1.0"`; `pnpm install --frozen-lockfile` descarga esa versión sin requerir login, tokens ni archivos `.tgz` manuales. El código local del SDK se desarrolla y prueba por separado; modificarlo no actualiza las apps hasta que adopten otra versión publicada.
+
+Para instalar el SDK en una aplicación externa:
 
 ```sh
-pnpm pack:sdk
-# Desde el proyecto consumidor, usa la ruta absoluta al archivo generado:
-pnpm add /ruta/al/repositorio/artifacts/frontend-platform-http-sdk-0.1.0.tgz
+npm install @neslijhan/http-sdk@0.1.0
 ```
 
-GitHub Actions ejecuta las verificaciones en PRs, pushes a `main` y tags `v*`. El artifact `http-sdk-<sha>` contiene el paquete; `test-reports` contiene cobertura y reportes E2E. No despliega las aplicaciones ni publica paquetes externamente. [Estrategia de pruebas](docs/testing-strategy.md).
+Para actualizar explícitamente los consumidores de este repositorio a una futura versión publicada, por ejemplo `0.1.1`:
+
+```sh
+pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.1 --save-exact
+pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.1 --save-exact
+```
+
+Conserva los manifests y el lockfile actualizados en Git. La versión `0.1.0` ya publicada no se puede sobrescribir.
+
+### Publicaciones siguientes desde GitHub Actions
+
+En npm, abre la configuración de `@neslijhan/http-sdk` y añade un **Trusted Publisher** de GitHub Actions con estos datos:
+
+| Campo                | Valor                                                |
+| -------------------- | ---------------------------------------------------- |
+| Organization or user | `neslijhan`                                          |
+| Repository           | `challengeTecnicoFront`                              |
+| Workflow filename    | `ci.yml`                                             |
+| Environment          | Vacío; el job no usa un environment                  |
+| Allowed actions      | Habilitar publicación directa mediante `npm publish` |
+
+La integración usa OIDC y no requiere un secreto `NPM_TOKEN`. El job `publish` cuenta con `id-token: write`, utiliza npm 11.21.0 y publica el mismo `.tgz` que superó las verificaciones. La configuración nueva debe completar su primera publicación dentro de dos días; configúrala cuando vayas a sacar la siguiente versión. [Documentación de npm](https://docs.npmjs.com/trusted-publishers/).
+
+Para una siguiente versión, actualiza `packages/http-sdk/package.json`, el changelog y el lockfile; sube los cambios y crea un tag coincidente, por ejemplo `v0.1.1` para la versión `0.1.1`. El workflow publica únicamente en pushes de tags `v*`, después de pasar `verify`; rechaza un tag que no coincida con el `package.json`. Una versión ya publicada no se puede sobrescribir. Crear un tag es una acción de publicación cuando el Trusted Publisher está configurado.
+
+Después, cada equipo instala la versión que desea adoptar:
+
+```sh
+npm install @neslijhan/http-sdk@0.1.1
+```
+
+GitHub Actions ejecuta las verificaciones en PRs, pushes a `main` y tags `v*`. El artifact `http-sdk-<sha>` contiene el paquete generado del código actual; `test-reports` contiene cobertura y reportes E2E. Las pruebas de las apps validan su SDK instalado; las pruebas del SDK y del paquete externo validan el código actual del repositorio.
 
 ## Evolución y límites
 

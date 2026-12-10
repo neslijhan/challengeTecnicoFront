@@ -7,15 +7,96 @@ import {
 } from '@angular/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEMO_SESSION,
   MOVEMENTS_HTTP,
   PRODUCTS_HTTP,
   loadingSignal,
   providePromiseApis,
 } from '../src/promise-http.providers';
+import { type HttpMiddleware, type HttpTransport } from '@neslijhan/http-sdk';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('adaptación DI propia y actividad HTTP', () => {
+  it.each([PRODUCTS_HTTP, MOVEMENTS_HTTP])(
+    'compone sesión y middleware configurados conservando orden y headers para %s',
+    async (token) => {
+      const order: string[] = [];
+      const configured: HttpMiddleware[] = ['first', 'second'].map(
+        (name) => async (request, next) => {
+          expect(request.headers['authorization']).toBe('Bearer demo-valid-token');
+          order.push(`${name}:request`);
+          const response = await next({
+            ...request,
+            headers: { ...request.headers, [`x-${name}`]: name },
+          });
+          order.push(`${name}:response`);
+          return response;
+        },
+      );
+      const transport = vi.fn<HttpTransport>(async () => {
+        order.push('transport');
+        return { status: 200, headers: {}, body: '[]' };
+      });
+      const configuration = {
+        baseURL: 'https://example.test/api',
+        timeout: 1200,
+        headers: { 'x-default': 'kept' },
+        middleware: configured,
+        transport,
+      };
+      const application = createEnvironmentInjector(
+        [providePromiseApis({ products: configuration, movements: configuration })],
+        Injector.NULL as EnvironmentInjector,
+      );
+      try {
+        await application.get(token).get('/items');
+        expect(order).toEqual([
+          'first:request',
+          'second:request',
+          'transport',
+          'second:response',
+          'first:response',
+        ]);
+        expect(transport).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            headers: expect.objectContaining({
+              authorization: 'Bearer demo-valid-token',
+              'x-default': 'kept',
+              'x-first': 'first',
+              'x-second': 'second',
+            }),
+          }),
+        );
+        expect(configured).toHaveLength(2);
+      } finally {
+        application.destroy();
+      }
+    },
+  );
+
+  it('la sesión observa un 401 generado por un middleware configurado sin reenviar la solicitud', async () => {
+    const transport = vi.fn<HttpTransport>();
+    const configuration = {
+      baseURL: 'https://example.test',
+      transport,
+      middleware: [async () => ({ status: 401, headers: {}, body: '{"code":"AUTH_REQUIRED"}' })],
+    };
+    const application = createEnvironmentInjector(
+      [providePromiseApis({ products: configuration, movements: configuration })],
+      Injector.NULL as EnvironmentInjector,
+    );
+    try {
+      await expect(application.get(PRODUCTS_HTTP).get('/accounts')).rejects.toMatchObject({
+        details: { status: 401 },
+      });
+      expect(application.get(DEMO_SESSION).notice()?.title).toBe('Necesitas una sesión válida');
+      expect(transport).not.toHaveBeenCalled();
+    } finally {
+      application.destroy();
+    }
+  });
+
   it('mantiene clientes independientes con dueño de aplicación y los libera al destruirlo', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

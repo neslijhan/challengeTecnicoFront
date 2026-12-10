@@ -1,4 +1,4 @@
-import type { HttpMiddleware } from '@frontend-platform/http-sdk';
+import type { HttpMiddleware } from '@neslijhan/http-sdk';
 
 /** La sesión se consulta al enviar cada solicitud; nunca se capturan tokens al crear el cliente. */
 export function sessionMiddleware(

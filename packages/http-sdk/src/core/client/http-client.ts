@@ -6,7 +6,13 @@ import type {
   HttpResponse,
 } from '../contracts/http.js';
 import type { HttpTransport } from '../ports/http-transport.js';
-import { resolveConfig, resolveURL, mergeHeaders, validateTimeout } from '../config/resolve.js';
+import {
+  resolveConfig,
+  resolveURL,
+  mergeHeaders,
+  validateTimeout,
+  validateRequestURL,
+} from '../config/resolve.js';
 import { HttpError, normalizeError } from '../errors/http-error.js';
 import { createLoadingTracker } from '../loading/loading-store.js';
 import { compose } from '../pipeline/compose.js';
@@ -55,10 +61,11 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
   }
 
   const execute = compose([...(config.middleware ?? [])], (request) => {
-    // Un middleware puede reanudarse tarde o agregar headers; se verifica justo antes de enviar.
+    // Se captura la solicitud y se comprueba su destino efectivo tras ejecutar los middleware.
     const outgoing = { ...request, headers: mergeHeaders(request.headers) };
+    const url = validateRequestURL(defaults.baseURL, outgoing.url).href;
     assertActive(outgoing.signal);
-    return transport(outgoing);
+    return transport({ ...outgoing, url });
   });
 
   /** GET, POST, PUT y DELETE comparten este flujo para evitar políticas duplicadas. */
@@ -73,6 +80,13 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
     let cancellation: ReturnType<typeof createCancellation> | undefined;
     try {
       if (disposed) throw new HttpError('SDK_CLIENT_DISPOSED');
+      // Una mutación posterior del objeto del consumidor no cambia la interpretación de esta respuesta.
+      const { decode, responseType } = options;
+      const responseOptions: RequestOptions<T> = {
+        // Los métodos del consumidor conservan el objeto original como this.
+        ...(decode === undefined ? {} : { decode: decode.bind(options) }),
+        ...(responseType === undefined ? {} : { responseType }),
+      };
       const { url, timeout, serializedBody, headers } = prepareRequest(path, body, options);
       // Se registra antes de notificar loading para permitir dispose desde un observador.
       cancellation = createCancellation(options.signal, timeout);
@@ -92,7 +106,7 @@ export function buildHttpClient(config: HttpClientConfig, transport: HttpTranspo
         });
         // Un transporte que ignore la cancelación no debe decodificar una respuesta tardía.
         assertActive(signal);
-        const decodedResponse = await decodeResponse(response, options);
+        const decodedResponse = await decodeResponse(response, responseOptions);
         // Un decoder asíncrono puede terminar después del timeout o del cierre del cliente.
         assertActive(signal);
         return decodedResponse;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HttpError, type SdkErrorCode } from '@frontend-platform/http-sdk';
+import { HttpError, type SdkErrorCode } from '@neslijhan/http-sdk';
 import { ERROR_MESSAGES, presentHttpError } from '../src/http-error.presentation';
 
 describe('mensajes de error del consumidor', () => {

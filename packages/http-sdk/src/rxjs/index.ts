@@ -20,6 +20,27 @@ export interface ObservableHttpClient {
   delete<T = void>(path: string, options?: RequestOptions<T>): Observable<HttpResponse<T>>;
 }
 
+/** Conserva opciones propias o heredadas y asigna la señal de la suscripción. */
+function withSignal<T>(
+  options: RequestOptions<T> | undefined,
+  signal: AbortSignal,
+): RequestOptions<T> {
+  const result: RequestOptions<T> = { signal };
+  const keys = ['headers', 'query', 'timeout', 'responseType'] as const;
+
+  for (const key of keys) {
+    const value = options?.[key];
+
+    if (value !== undefined) {
+      Object.assign(result, { [key]: value });
+    }
+  }
+
+  // La copia de opciones no debe cambiar el this de un decoder heredado.
+  const decode = options?.decode;
+  return decode === undefined ? result : { ...result, decode: decode.bind(options) };
+}
+
 /** Adaptador frío: cada suscripción crea su petición y las políticas HTTP siguen en el cliente base. */
 export function createObservableHttpClient(client: HttpClient): ObservableHttpClient {
   /** Asocia el ciclo de vida de una suscripción con un AbortController exclusivo de esa operación. */
@@ -48,14 +69,20 @@ export function createObservableHttpClient(client: HttpClient): ObservableHttpCl
     // Se delegan actividad y cierre; el adaptador no mantiene un segundo contador o transporte.
     loading: client.loading,
     dispose: () => client.dispose(),
-    // Se conservan las opciones y se reemplaza signal por la señal propia de cada suscripción.
+    // Las opciones se leen al suscribirse y solo se reemplaza la señal de la operación.
     get: <T>(path: string, options?: RequestOptions<T>) =>
-      request((signal) => client.get<T>(path, { ...options, signal }), options?.signal),
+      request((signal) => client.get<T>(path, withSignal(options, signal)), options?.signal),
     post: <T, B = unknown>(path: string, body: B, options?: RequestOptions<T>) =>
-      request((signal) => client.post<T, B>(path, body, { ...options, signal }), options?.signal),
+      request(
+        (signal) => client.post<T, B>(path, body, withSignal(options, signal)),
+        options?.signal,
+      ),
     put: <T, B = unknown>(path: string, body: B, options?: RequestOptions<T>) =>
-      request((signal) => client.put<T, B>(path, body, { ...options, signal }), options?.signal),
+      request(
+        (signal) => client.put<T, B>(path, body, withSignal(options, signal)),
+        options?.signal,
+      ),
     delete: <T = void>(path: string, options?: RequestOptions<T>) =>
-      request((signal) => client.delete<T>(path, { ...options, signal }), options?.signal),
+      request((signal) => client.delete<T>(path, withSignal(options, signal)), options?.signal),
   });
 }

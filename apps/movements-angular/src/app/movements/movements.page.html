@@ -13,10 +13,6 @@
     saldo.
   </p>
 
-  @if (isPagesDemo) {
-  <p class="intro" role="note">Demo en navegador: datos ficticios que se reinician al recargar.</p>
-  }
-
   <section class="toolbar" aria-label="Escenarios de demostración">
     <label
       >Sesión simulada
@@ -119,10 +115,11 @@
           <h3>{{ movement.description }}</h3>
           <p class="balance">{{ money(movement.amount) }}</p>
           <button
+            #detailButton
             type="button"
             [attr.aria-expanded]="selectedMovementId() === movement.id"
             [attr.aria-controls]="selectedMovementId() === movement.id ? 'movement-detail' : null"
-            (click)="showDetail(movement.id)"
+            (click)="showDetail(movement.id, detailButton)"
           >
             Ver detalle de {{ movement.id }}
           </button>

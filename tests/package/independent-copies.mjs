@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import * as a from '@frontend-platform/http-sdk';
+import * as a from '@neslijhan/http-sdk';
 import * as b from './remote-b/consumer.mjs';
 assert.notEqual(a.HttpError, b.HttpError);
 const foreign = new a.HttpError('SDK_HTTP_FAILURE', { status: 503, code: 'DEMO_FAILURE' });

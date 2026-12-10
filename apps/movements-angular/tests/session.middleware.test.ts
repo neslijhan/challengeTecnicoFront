@@ -1,6 +1,6 @@
 import '@angular/compiler';
 import { describe, expect, it, vi } from 'vitest';
-import { createHttpClient, isHttpError, type HttpTransport } from '@frontend-platform/http-sdk';
+import { createHttpClient, isHttpError, type HttpTransport } from '@neslijhan/http-sdk';
 import { createDemoSession } from '../src/demo-session';
 import { sessionMiddleware } from '../src/session.middleware';
 

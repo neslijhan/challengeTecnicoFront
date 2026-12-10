@@ -51,6 +51,26 @@ export function resolveBaseURL(baseURL: string): string {
     throw new HttpError('SDK_INVALID_BASE_URL');
   }
 }
+/** Comprueba el destino efectivo, incluso si un middleware reemplaza la URL de la solicitud. */
+export function validateRequestURL(baseURL: string, value: string): URL {
+  try {
+    const url = new URL(value);
+    const base = new URL(baseURL);
+    const prefix = removeTrailingSlash(base.pathname);
+    if (
+      url.origin !== base.origin ||
+      url.username ||
+      url.password ||
+      url.href.includes('#') ||
+      (url.pathname !== prefix && !url.pathname.startsWith(prefix + '/'))
+    )
+      throw new Error();
+    return url;
+  } catch {
+    throw new HttpError('SDK_INVALID_ENDPOINT');
+  }
+}
+
 /** Construye la URL final sin permitir que el endpoint abandone el origen o prefijo configurados. */
 export function resolveURL(baseURL: string, path: string, query: RequestOptions['query']): string {
   // Se rechazan URLs absolutas, rutas de otro host, barras inversas y fragmentos.
@@ -63,15 +83,7 @@ export function resolveURL(baseURL: string, path: string, query: RequestOptions[
   )
     throw new HttpError('SDK_INVALID_ENDPOINT');
   // URL normaliza segmentos como .. y sus variantes codificadas antes de comprobar el prefijo.
-  const url = new URL(baseURL + path);
-  const base = new URL(baseURL);
-  const prefix = removeTrailingSlash(base.pathname);
-  if (
-    url.origin !== base.origin ||
-    (url.pathname !== prefix && !url.pathname.startsWith(prefix + '/'))
-  ) {
-    throw new HttpError('SDK_INVALID_ENDPOINT');
-  }
+  const url = validateRequestURL(baseURL, baseURL + path);
   // Una query explícita reemplaza la clave del endpoint; sus arrays se codifican como repeticiones.
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === null || value === undefined) continue;

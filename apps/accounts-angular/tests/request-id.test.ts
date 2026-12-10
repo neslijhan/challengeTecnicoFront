@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHttpClient, type HttpTransport } from '@frontend-platform/http-sdk';
+import { createHttpClient, type HttpTransport } from '@neslijhan/http-sdk';
 import { apiConfig } from '../src/api-config';
 
 describe('Accounts request ID middleware', () => {

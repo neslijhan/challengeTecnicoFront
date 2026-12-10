@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { DestroyRef } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
-import { HttpError } from '@frontend-platform/http-sdk';
+import { HttpError } from '@neslijhan/http-sdk';
 import { promiseOperation } from '../src/app/movements/promise-operation';
 
 class Owner extends DestroyRef {

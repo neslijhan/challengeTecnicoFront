@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 
-type Sdk = typeof import('@frontend-platform/http-sdk');
+type Sdk = typeof import('@neslijhan/http-sdk');
 let server: Server;
 let origin: string;
 test.beforeAll(async () => {

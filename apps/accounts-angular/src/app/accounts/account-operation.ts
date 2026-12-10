@@ -1,6 +1,6 @@
 import { DestroyRef, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpError, isHttpError } from '@frontend-platform/http-sdk';
+import { HttpError, isHttpError } from '@neslijhan/http-sdk';
 import {
   catchError,
   defer,

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpError } from '@frontend-platform/http-sdk';
-import { injectHttpClient } from '@frontend-platform/http-sdk/angular';
+import { HttpError } from '@neslijhan/http-sdk';
+import { injectHttpClient } from '@neslijhan/http-sdk/angular';
 import { map, type Observable } from 'rxjs';
 import { decodeAccount, decodeAccounts, type Account } from './account.model';
 import { decodeAccountMovements, type AccountMovement } from './account-movement.model';

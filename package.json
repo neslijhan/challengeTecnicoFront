@@ -7,21 +7,19 @@
     "node": ">=22.23.2 <23"
   },
   "scripts": {
-    "dev": "pnpm cert:dev && pnpm build:sdk && concurrently -k -n sdk,mock,https,cuentas,movimientos \"pnpm --filter @frontend-platform/http-sdk dev\" \"pnpm --filter @demo/mock-server dev\" \"pnpm --filter @demo/mock-server dev:https\" \"pnpm --filter @demo/accounts-angular dev\" \"pnpm --filter @demo/movements-angular dev\"",
-    "build:sdk": "pnpm --filter @frontend-platform/http-sdk build",
+    "dev": "pnpm cert:dev && concurrently -k -n mock,https,cuentas,movimientos \"pnpm --filter @demo/mock-server dev\" \"pnpm --filter @demo/mock-server dev:https\" \"pnpm --filter @demo/accounts-angular dev\" \"pnpm --filter @demo/movements-angular dev\"",
+    "build:sdk": "pnpm --filter @neslijhan/http-sdk build",
     "build": "pnpm build:sdk && pnpm --filter @demo/accounts-angular build && pnpm --filter @demo/movements-angular build",
-    "build:pages": "pnpm build:sdk && node scripts/build-pages.mjs",
-    "test:pages": "pnpm build:pages && playwright test --config playwright.pages.config.ts",
-    "lint": "eslint . && node scripts/check-boundaries.mjs && prettier --check .",
+    "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm build:sdk && tsc -p tsconfig.tests.json --noEmit && pnpm --filter @demo/accounts-angular typecheck && pnpm --filter @demo/movements-angular typecheck",
     "test": "pnpm build:sdk && vitest run",
     "test:e2e": "pnpm cert:dev && pnpm build && playwright test",
-    "test:e2e:isolated": "pnpm cert:dev && pnpm build:sdk && node scripts/test-e2e-isolated.mjs",
     "pack:sdk": "pnpm build:sdk && node scripts/pack-sdk.mjs",
     "test:package": "pnpm pack:sdk && node scripts/test-package.mjs",
     "cert:dev": "node scripts/create-dev-cert.mjs",
-    "dev:promises": "pnpm dev"
+    "dev:promises": "pnpm dev",
+    "publish:sdk": "pnpm build:sdk && pnpm --filter @neslijhan/http-sdk exec npm publish --access public"
   },
   "devDependencies": {
     "jsdom": "26.1.0",
@@ -36,7 +34,7 @@
     "@types/node": "22.19.15",
     "tsx": "4.21.0",
     "concurrently": "9.2.1",
-    "@frontend-platform/http-sdk": "workspace:*",
+    "@neslijhan/http-sdk": "workspace:*",
     "rxjs": "7.8.2"
   }
 }

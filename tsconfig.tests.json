@@ -11,7 +11,6 @@
     "tests/**/*.ts",
     "vitest.config.ts",
     "playwright.config.ts",
-    "playwright.pages.config.ts",
     "apps/accounts-angular/tests/**/*.test.ts",
     "apps/movements-angular/tests/**/*.test.ts"
   ]

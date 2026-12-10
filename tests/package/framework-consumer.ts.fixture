@@ -4,9 +4,9 @@ import { createEnvironmentInjector, EnvironmentInjector, Injector, runInInjectio
 import { firstValueFrom } from 'rxjs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { provideHttpSdk, injectHttpClient } from '@frontend-platform/http-sdk/angular';
-import { HttpSdkProvider, useHttpClient } from '@frontend-platform/http-sdk/react';
-import type { HttpApiConfigurations, HttpClient, HttpTransport } from '@frontend-platform/http-sdk';
+import { provideHttpSdk, injectHttpClient } from '@neslijhan/http-sdk/angular';
+import { HttpSdkProvider, useHttpClient } from '@neslijhan/http-sdk/react';
+import type { HttpApiConfigurations, HttpClient, HttpTransport } from '@neslijhan/http-sdk';
 
 const urls: string[] = [];
 const transport: HttpTransport = async (request) => {

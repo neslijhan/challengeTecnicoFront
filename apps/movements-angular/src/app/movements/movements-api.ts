@@ -1,4 +1,4 @@
-import { HttpError, type HttpClient } from '@frontend-platform/http-sdk';
+import { HttpError, type HttpClient } from '@neslijhan/http-sdk';
 import {
   decodeMovement,
   decodeMovements,

@@ -32,8 +32,10 @@ test('Angular promises: HTTPS middleware, detail, registration and pagination wi
   await expect(detail).toContainText('Cuenta de ahorros');
   await expect(detail).toContainText('•••• 1042');
   await expect(detail.locator('dl')).toContainText('m1');
-  await page.getByRole('button', { name: 'Cerrar detalle', exact: true }).click();
+  await page.getByRole('button', { name: 'Cerrar detalle', exact: true }).focus();
+  await page.keyboard.press('Enter');
   await expect(detail).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ver detalle de m1', exact: true })).toBeFocused();
   let posts = 0;
   page.on('request', (request) => {
     if (request.method() === 'POST') posts++;
@@ -113,6 +115,11 @@ test('Angular promises: read-only session allows GET and rejects POST with 403',
   ).toBeVisible();
   await expect(page.getByText(/OPERATION_FORBIDDEN/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Registro prohibido Angular' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Restaurar sesión', exact: true }).click();
+  await expect(page.getByLabel('Sesión simulada')).toHaveValue('valid');
+  await expect(
+    page.getByRole('heading', { name: 'Tu sesión es de solo lectura', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('Angular promises: cancellation, timeout and invalid data release loading and allow recovery', async ({

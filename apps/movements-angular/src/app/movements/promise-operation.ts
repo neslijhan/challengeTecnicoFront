@@ -1,5 +1,5 @@
 import { DestroyRef, computed, signal } from '@angular/core';
-import { HttpError, isHttpError } from '@frontend-platform/http-sdk';
+import { HttpError, isHttpError } from '@neslijhan/http-sdk';
 import { presentHttpError } from '../../http-error.presentation';
 
 /** Estado local de una promesa: reemplazar/cancelar invalida también las respuestas tardías. */

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Se conserva el `this` original de los decodificadores al capturar opciones de una solicitud, tanto en promesas como en RxJS. Incluye métodos heredados y decodificadores asíncronos.
+
 Revisión de loading de la propuesta inicial: suscripciones independientes por registro, referencia estable al cerrar en cero y entrega ordenada de transiciones reentrantes con cierre terminal seguro. Se conservan firmas públicas y no se agregan dependencias.
 
 ## 0.1.0

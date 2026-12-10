@@ -12,13 +12,112 @@ import {
   HttpError,
   type HttpTransport,
   type TransportResponse,
-} from '@frontend-platform/http-sdk';
-import { DEMO_SESSION, MOVEMENTS_HTTP, PRODUCTS_HTTP } from '../src/promise-http.providers';
+} from '@neslijhan/http-sdk';
+import {
+  DEMO_SESSION,
+  MOVEMENTS_HTTP,
+  PRODUCTS_HTTP,
+  providePromiseApis,
+} from '../src/promise-http.providers';
 import { createDemoSession } from '../src/demo-session';
 import { sessionMiddleware } from '../src/session.middleware';
 import { MovementsPage } from '../src/app/movements/movements.page';
 
 describe('página Angular de movimientos con promesas', () => {
+  it('descarta el rechazo de solo lectura al restaurar sesión y permite registrar después', async () => {
+    const account = { id: 'a1', name: 'Cuenta ficticia', number: '•••• 1042' };
+    const movement = {
+      id: 'm-new',
+      accountId: 'a1',
+      amount: 100,
+      type: 'DEPOSIT',
+      description: 'Registro ficticio',
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+    const transport = vi.fn<HttpTransport>(async (request) => {
+      if (request.method === 'POST') {
+        const denied = request.headers['authorization'] === 'Bearer demo-readonly-token';
+        return {
+          status: denied ? 403 : 201,
+          headers: {},
+          body: JSON.stringify(denied ? { code: 'OPERATION_FORBIDDEN' } : movement),
+        };
+      }
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify(request.url.includes('/accounts') ? [account] : []),
+      };
+    });
+    const configuration = { baseURL: 'https://example.test', transport };
+    const scope = createEnvironmentInjector(
+      [providePromiseApis({ products: configuration, movements: configuration })],
+      Injector.NULL as EnvironmentInjector,
+    );
+    try {
+      const page = runInInjectionContext(scope, () => new MovementsPage());
+      page.selectSession('readonly');
+      await vi.waitFor(() => expect(page.canRegister()).toBe(true));
+      const form = document.createElement('form');
+      form.innerHTML =
+        '<input name="accountId" value="a1"><input name="amount" value="1.00"><input name="type" value="DEPOSIT"><input name="description" value="Registro ficticio">';
+      const event = new Event('submit', { cancelable: true });
+      Object.defineProperty(event, 'target', { value: form });
+      await page.submit(event);
+      expect(page.create.error()?.title).toBe('Tu sesión es de solo lectura');
+      page.selectSession('valid');
+      expect(page.session.mode()).toBe('valid');
+      expect(page.create.status()).toBe('idle');
+      expect(page.create.failure()).toBeUndefined();
+      expect(page.create.error()).toBeUndefined();
+      await vi.waitFor(() => expect(page.canRegister()).toBe(true));
+      await page.submit(event);
+      expect(page.create.status()).toBe('success');
+      expect(transport.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(2);
+    } finally {
+      scope.destroy();
+    }
+  });
+
+  it('restaura el foco al cerrar explícitamente y no lo mueve durante una recarga del historial', () => {
+    const transport: HttpTransport = async (request) => ({
+      status: 200,
+      headers: {},
+      body: request.url.includes('/accounts')
+        ? '[{"id":"a1","name":"Demo","number":"1042"}]'
+        : '[]',
+    });
+    const configuration = { baseURL: 'https://example.test', transport };
+    const scope = createEnvironmentInjector(
+      [providePromiseApis({ products: configuration, movements: configuration })],
+      Injector.NULL as EnvironmentInjector,
+    );
+    const opener = document.createElement('button');
+    const close = document.createElement('button');
+    const toolbar = document.createElement('button');
+    document.body.append(opener, close, toolbar);
+    try {
+      const page = runInInjectionContext(scope, () => new MovementsPage());
+      page.showDetail('m1', opener);
+      page.showDetail('m1');
+      close.focus();
+      page.closeDetail();
+      expect(document.activeElement).toBe(opener);
+      expect(page.selectedMovementId()).toBeUndefined();
+      page.showDetail('m1', opener);
+      toolbar.focus();
+      page.loadList();
+      expect(document.activeElement).toBe(toolbar);
+      page.closeDetail();
+      expect(document.activeElement).toBe(toolbar);
+    } finally {
+      scope.destroy();
+      opener.remove();
+      close.remove();
+      toolbar.remove();
+    }
+  });
+
   it('bloquea doble envío síncrono, conserva céntimos exactos y refresca después de éxito', async () => {
     let completePost: ((value: TransportResponse) => void) | undefined;
     const account = { id: 'a1', name: 'Cuenta ficticia', number: '0001' };

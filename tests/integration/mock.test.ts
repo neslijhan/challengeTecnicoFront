@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHttpClient, type HttpClient } from '@frontend-platform/http-sdk';
+import { createHttpClient, type HttpClient } from '@neslijhan/http-sdk';
 import { createMockServer } from '../../mocks/server/src/server.js';
 const server = createMockServer({ delay: 0 });
 let client: HttpClient;

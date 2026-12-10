@@ -1,11 +1,11 @@
-# @frontend-platform/http-sdk
+# @neslijhan/http-sdk
 
 Cliente REST headless con núcleo agnóstico de frameworks. La raíz de promesas no necesita dependencias de runtime. `/rxjs`, `/angular` y `/react` son entradas opcionales con sus respectivos peers; Angular reutiliza RxJS. Requiere URL, AbortController, temporizadores y Fetch para el transporte predeterminado. Se verifica Node 22, Chromium, Angular 21.2.27 y React 19.2.9; no se garantiza React Native/WebViews ni una matriz histórica completa de los rangos peer.
 
 ## Contrato público
 
 ```ts
-import { createHttpClient, isHttpError } from '@frontend-platform/http-sdk';
+import { createHttpClient, isHttpError } from '@neslijhan/http-sdk';
 const client = createHttpClient({ baseURL: 'https://api.example.test/v1', timeout: 10000 });
 try {
   const result = await client.get<{ id: string }[]>('/items', {
@@ -62,7 +62,7 @@ El catálogo público `SDK_ERROR_CATALOG` concentra códigos estables, categorí
 - `error.message`: diagnóstico técnico predeterminado; no debe usarse para decidir lógica ni como clave de traducción.
 
 ```ts
-import { HttpError, SDK_ERROR_CATALOG, type SdkErrorCode } from '@frontend-platform/http-sdk';
+import { HttpError, SDK_ERROR_CATALOG, type SdkErrorCode } from '@neslijhan/http-sdk';
 const code: SdkErrorCode = 'SDK_REQUEST_TIMEOUT';
 const error = new HttpError(code);
 console.log(error.kind, SDK_ERROR_CATALOG[code].message);
@@ -123,7 +123,7 @@ Los cambios iniciados desde un callback se encolan y sus notificaciones se entre
 ## Middleware y transporte
 
 ```ts
-import type { HttpMiddleware, HttpTransport } from '@frontend-platform/http-sdk';
+import type { HttpMiddleware, HttpTransport } from '@neslijhan/http-sdk';
 const correlation: HttpMiddleware = (request, next) =>
   next({
     ...request,
@@ -151,7 +151,7 @@ La señal de TransportRequest pertenece al SDK. Cada paso captura la señal reci
 
 ## Distribución
 
-Se exportan la raíz de promesas y las entradas opcionales `/rxjs`, `/angular` y `/react`, con JavaScript ESM y `.d.ts`. Los demás subpaths son privados; no hay API CommonJS. Los consumidores de la raíz no necesitan instalar Angular, React ni RxJS. API experimental 0.1.0: consulta CHANGELOG y la política de compatibilidad del repositorio. Sin publicación npm; instala el `.tgz` generado por `pnpm pack:sdk`.
+Se exportan la raíz de promesas y las entradas opcionales `/rxjs`, `/angular` y `/react`, con JavaScript ESM y `.d.ts`. Los demás subpaths son privados; no hay API CommonJS. Los consumidores de la raíz no necesitan instalar Angular, React ni RxJS. API experimental 0.1.0: consulta CHANGELOG y la política de compatibilidad del repositorio. Publicado en npm como `@neslijhan/http-sdk`. Instala con `npm install @neslijhan/http-sdk@0.1.0`. Para probar el paquete antes de publicarlo, instala el `.tgz` generado por `pnpm pack:sdk`.
 
 ## Microfrontends y ciclo de vida
 
@@ -183,7 +183,7 @@ Cada operación permite además su propio AbortSignal, para cancelar búsquedas 
 `isHttpError` admite instancias de copias distintas del SDK que implementen el protocolo v1 conocido; no depende exclusivamente de instanceof. Un objeto JSON no es una instancia de Error. Para eventos, postMessage o fronteras de aplicación, utiliza un envelope explícito:
 
 ```ts
-import { HttpError, parseHttpError } from '@frontend-platform/http-sdk';
+import { HttpError, parseHttpError } from '@neslijhan/http-sdk';
 const source = new HttpError('SDK_HTTP_FAILURE', { status: 503, code: 'SERVICE_UNAVAILABLE' });
 const wire: unknown = JSON.parse(JSON.stringify(source)); // source.toJSON()
 const received = parseHttpError(wire) ?? new HttpError('SDK_UNKNOWN_FAILURE');
@@ -206,8 +206,8 @@ Se comprueban dos copias independientes del paquete instalado y dos grafos de m�
 Instala el SDK y `rxjs@7.8.2` si necesitas este estilo de consumo. La dependencia peer declarada admite RxJS >=7.8.0 <8. RxJS es independiente de Angular; se carga únicamente al importar la entrada `/rxjs`. La entrada raíz funciona sin tener RxJS instalado.
 
 ```ts
-import { createHttpClient } from '@frontend-platform/http-sdk';
-import { createObservableHttpClient } from '@frontend-platform/http-sdk/rxjs';
+import { createHttpClient } from '@neslijhan/http-sdk';
+import { createObservableHttpClient } from '@neslijhan/http-sdk/rxjs';
 
 const core = createHttpClient({ baseURL: 'https://api.example.test' });
 const client = createObservableHttpClient(core);
@@ -230,7 +230,7 @@ El adaptador no comparte/reproduce respuestas ni implementa caché implícita. S
 Instala Angular y RxJS en la aplicación. En la composición registra las bases:
 
 ```ts
-import { provideHttpSdk, injectHttpClient } from '@frontend-platform/http-sdk/angular';
+import { provideHttpSdk, injectHttpClient } from '@neslijhan/http-sdk/angular';
 
 // Dentro del array providers de bootstrapApplication o un EnvironmentInjector propio:
 provideHttpSdk({
@@ -250,7 +250,7 @@ Se obtiene ObservableHttpClient: suscribirse ejecuta HTTP y desuscribirse cancel
 Instala React en la aplicación. Define la configuración estable fuera del render o mediante useMemo:
 
 ```tsx
-import { HttpSdkProvider, useHttpClient } from '@frontend-platform/http-sdk/react';
+import { HttpSdkProvider, useHttpClient } from '@neslijhan/http-sdk/react';
 
 const apis = {
   products: { baseURL: 'http://localhost:3001/api/products/v1' },

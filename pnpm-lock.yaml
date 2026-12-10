@@ -11,7 +11,7 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0)
-      '@frontend-platform/http-sdk':
+      '@neslijhan/http-sdk':
         specifier: workspace:*
         version: link:packages/http-sdk
       '@playwright/test':
@@ -68,9 +68,9 @@ importers:
       '@angular/router':
         specifier: 21.2.27
         version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@frontend-platform/http-sdk':
-        specifier: workspace:*
-        version: link:../../packages/http-sdk
+      '@neslijhan/http-sdk':
+        specifier: 0.1.0
+        version: 0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -87,9 +87,6 @@ importers:
       '@angular/compiler-cli':
         specifier: 21.2.27
         version: 21.2.27(@angular/compiler@21.2.27)(typescript@5.9.3)
-      '@demo/browser-mock':
-        specifier: workspace:*
-        version: link:../../mocks/browser
       vite:
         specifier: 7.3.8
         version: 7.3.8(@types/node@22.19.15)(sass@1.97.3)(tsx@4.21.0)
@@ -108,9 +105,9 @@ importers:
       '@angular/platform-browser':
         specifier: 21.2.27
         version: 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))
-      '@frontend-platform/http-sdk':
-        specifier: workspace:*
-        version: link:../../packages/http-sdk
+      '@neslijhan/http-sdk':
+        specifier: 0.1.0
+        version: 0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -127,18 +124,9 @@ importers:
       '@angular/compiler-cli':
         specifier: 21.2.27
         version: 21.2.27(@angular/compiler@21.2.27)(typescript@5.9.3)
-      '@demo/browser-mock':
-        specifier: workspace:*
-        version: link:../../mocks/browser
       vite:
         specifier: 7.3.8
         version: 7.3.8(@types/node@22.19.15)(sass@1.97.3)(tsx@4.21.0)
-
-  mocks/browser:
-    dependencies:
-      '@frontend-platform/http-sdk':
-        specifier: workspace:*
-        version: link:../../packages/http-sdk
 
   mocks/server: {}
 
@@ -1388,6 +1376,21 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
+
+  '@neslijhan/http-sdk@0.1.0':
+    resolution: {integrity: sha512-mGjUAMwMtTHpQLQAeUWe67NcNrye2g59s/CKA9obzD+YplPPXI+Uxv3Yl5BItuEesjBunGoCifysmla+0sHMlA==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@angular/core': '>=18 <22'
+      react: '>=18.2 <20'
+      rxjs: '>=7.8.0 <8'
+    peerDependenciesMeta:
+      '@angular/core':
+        optional: true
+      react:
+        optional: true
+      rxjs:
+        optional: true
 
   '@npmcli/agent@4.0.2':
     resolution: {integrity: sha512-EUEuWAxnL07Sp5/iC/1X6Xj+XThUvnbei9zfRWZdEXa7lss9RTHMhAHBeg+MZ5To9s/gGaSI+UwZTPdYMvKSeg==}
@@ -4602,6 +4605,12 @@ snapshots:
       '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.5
     optional: true
+
+  '@neslijhan/http-sdk@0.1.0(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(react@19.2.9)(rxjs@7.8.2)':
+    optionalDependencies:
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      react: 19.2.9
+      rxjs: 7.8.2
 
   '@npmcli/agent@4.0.2':
     dependencies:

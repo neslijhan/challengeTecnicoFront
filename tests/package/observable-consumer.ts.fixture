@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createHttpClient } from '@frontend-platform/http-sdk';
-import { createObservableHttpClient, type ObservableHttpClient } from '@frontend-platform/http-sdk/rxjs';
+import { createHttpClient } from '@neslijhan/http-sdk';
+import { createObservableHttpClient, type ObservableHttpClient } from '@neslijhan/http-sdk/rxjs';
 import { firstValueFrom } from 'rxjs';
 let closed!: () => void;
 const disconnected = new Promise<void>(resolve => { closed = resolve; });

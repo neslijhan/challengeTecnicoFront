@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHttpClient, type HttpClient } from '@frontend-platform/http-sdk';
+import { createHttpClient, type HttpClient } from '@neslijhan/http-sdk';
 import { createMockServer } from '../../mocks/server/src/server.js';
 
 // Se prueba el contrato del handler por HTTP; Playwright cubre su publicación HTTPS y CORS en navegador.
