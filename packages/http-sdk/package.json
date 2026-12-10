@@ -1,6 +1,6 @@
 {
   "name": "@neslijhan/http-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-independent REST client with errors, cancellation and concurrent loading.",
   "type": "module",
   "sideEffects": false,
@@ -68,5 +68,24 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "homepage": "https://github.com/neslijhan/challengeTecnicoFront#documentation",
+  "bugs": {
+    "url": "https://github.com/neslijhan/challengeTecnicoFront/issues"
+  },
+  "keywords": [
+    "http",
+    "sdk",
+    "typescript",
+    "framework-agnostic",
+    "headless",
+    "rest",
+    "angular",
+    "react",
+    "rxjs",
+    "microfrontends",
+    "frontend-platform",
+    "middleware",
+    "resilience"
+  ]
 }

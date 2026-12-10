@@ -1,145 +1,240 @@
 # Frontend Platform Engineering
 
-SDK HTTP reutilizable en TypeScript, integrado en dos aplicaciones independientes: **Cuentas con Angular y observables** y **Movimientos con Angular y promesas**. Implementación del [caso técnico](CASO_TECNICO.md); todos los datos son ficticios.
+Propuesta para el [caso técnico](CASO_TECNICO.md): una librería HTTP reutilizable en TypeScript y dos consumidores Angular independientes. El objetivo es centralizar consumo REST, errores técnicos y actividad HTTP, conservando los modelos y las decisiones de negocio en cada aplicación.
 
-El SDK concentra configuración, transporte, errores técnicos y actividad HTTP concurrente. Las aplicaciones conservan sus modelos, validaciones y estado visual. No se utilizan componentes, código ni dependencias propietarias de ningún banco.
+| Entregable                | Implementación                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Librería distribuible     | [`@neslijhan/http-sdk`](packages/http-sdk/README.md): GET, POST, PUT y DELETE, configuración de bases y headers, respuestas tipadas y validación opcional en ejecución. |
+| Consumidor A: Cuentas     | Lista, detalle, movimientos recientes y estados de carga, error y lista vacía. Utiliza la integración Angular con observables.                                          |
+| Consumidor B: Movimientos | Lista, detalle y registro simulado. Utiliza directamente el cliente de promesas mediante providers locales de Angular.                                                  |
+| Calidad y automatización  | Pruebas unitarias, integración HTTP, E2E con Playwright, prueba de instalación externa del paquete y [GitHub Actions](.github/workflows/ci.yml).                        |
+| Instalación y evolución   | Instrucciones de adopción, decisiones arquitectónicas y política de compatibilidad en este README y en la [documentación del SDK](packages/http-sdk/README.md).         |
 
-## Ejecutar
+Todos los datos y credenciales de demostración son ficticios. El mock conserva registros en memoria: crear un movimiento no ejecuta transferencias ni modifica saldos; reiniciar el servidor elimina los registros añadidos.
 
-Requisitos: Node **22.23.2** (`.nvmrc`) y pnpm **10.34.9** (`packageManager`).
+## Ejecución local
+
+Requisitos: **Node 22.23.2** ([`.nvmrc`](.nvmrc)), **pnpm 10.34.9** (`packageManager` en [`package.json`](package.json)) y **OpenSSL con soporte de `-addext`** para el mock HTTPS.
 
 ```sh
+git clone https://github.com/neslijhan/challengeTecnicoFront.git
+cd challengeTecnicoFront
 corepack enable
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-- Cuentas Angular: http://localhost:4200
-- Movimientos Angular: http://localhost:4201
-- Mock HTTP: http://localhost:3001/health
-- Mock HTTPS: https://localhost:3443/health
+Si Corepack no está disponible, instala pnpm 10.34.9 antes de ejecutar los comandos de pnpm.
 
-`pnpm dev` levanta los cuatro servidores. Ambas apps utilizan `@neslijhan/http-sdk@0.1.0`, descargado del registro público de npm al instalar dependencias. Ctrl+C detiene el conjunto. Si tu distribución de Node no incluye Corepack, instala pnpm 10.34.9 siguiendo su [guía oficial](https://pnpm.io/installation).
+| Servicio            | URL                           |
+| ------------------- | ----------------------------- |
+| Cuentas Angular     | http://localhost:4200         |
+| Movimientos Angular | http://localhost:4201         |
+| Mock HTTP           | http://localhost:3001/health  |
+| Mock HTTPS          | https://localhost:3443/health |
 
-Los selectores de escenario permiten observar latencia, errores y listas vacías. En Cuentas, **Reintentar** restablece el escenario normal. En Movimientos, el escenario de error también afecta al registro: no se crea una operación cuando devuelve 503.
+`pnpm dev` genera o reutiliza un certificado local y levanta los cuatro servicios. Antes de utilizar Movimientos, abre **https://localhost:3443/health** y acepta la excepción del certificado de desarrollo en el navegador. La clave y el certificado se guardan en `artifacts/dev-tls/`, excluido de Git; no se instala una autoridad certificadora en el sistema.
 
-`pnpm dev:promises` es un alias de `pnpm dev`: ambos levantan las dos aplicaciones Angular, los mocks HTTP3001/HTTPS3443. Abre primero https://localhost:3443/health y acepta la excepción del certificado local de desarrollo para consultar Movimientos. Requiere OpenSSL con soporte de `-addext`. El certificado y la clave se generan en artifacts, sin instalar confianza global. Ejecuta un solo comando de desarrollo a la vez. [Casos y guía HTTPS](docs/https-demo.md).
+Ejecuta un solo conjunto de desarrollo a la vez y deja libres los puertos **3001, 3443, 4200 y 4201**. Un error `EADDRINUSE` indica que otro proceso ocupa el puerto. Detén una ejecución anterior con **Ctrl+C** antes de iniciar otra. `pnpm dev:promises` es un alias de `pnpm dev`.
 
-## Arquitectura
+### Recorrido de demostración
+
+1. En Cuentas, consulta la lista, selecciona una cuenta y revisa su detalle y movimientos recientes.
+2. Cambia los escenarios a lento, error o vacío para observar los estados de la aplicación. Reintentar restablece el escenario normal.
+3. En Movimientos, consulta el historial, abre y cierra un detalle y registra un movimiento simulado con la sesión válida.
+4. Prueba la sesión expirada y restaúrala; con la sesión de solo lectura, las consultas están permitidas y el registro devuelve 403.
+5. Selecciona respuesta inválida para comprobar `decode`, o una respuesta lenta con un timeout corto para comprobar la cancelación por tiempo máximo.
+
+Las peticiones se pueden inspeccionar en Network del navegador: ambas aplicaciones se comunican con los mocks HTTP/HTTPS.
+
+## Arquitectura y decisiones
+
+El SDK utiliza **puertos y adaptadores (arquitectura hexagonal)** alrededor de un núcleo técnico. Las aplicaciones se organizan por funcionalidad: cada una conserva sus modelos, adaptadores de API y estado de presentación. No se introduce un modelo DDD bancario para consultas y registros simulados.
 
 ```mermaid
 flowchart LR
-  A[Angular: Cuentas] --> P[API pública del SDK]
-  AP[Angular: Movimientos con promesas] --> P
-  P --> F[Fábrica de composición]
-  F --> C[Núcleo: cliente, pipeline, errores, loading]
-  F --> T[Adaptador Fetch]
-  T -. implementa .-> H[Puerto HttpTransport]
-  C --> H
-  T --> M[Mock REST]
+  A["Cuentas · Angular + RxJS"] --> I["Integración Angular opcional"]
+  I --> R["Adaptador RxJS"]
+  R --> P["API pública de promesas"]
+  B["Movimientos · Angular + promesas"] --> P
+  P --> F["createHttpClient: composición"]
+  F --> C["Núcleo HTTP"]
+  F --> T["Adaptador Fetch"]
+  C --> H["Puerto HttpTransport"]
+  T -. "implementa" .-> H
+  T --> M["Mock REST HTTP/HTTPS"]
 ```
 
-Las flechas del diagrama representan dependencias y, en Fetch → mock, comunicación HTTP. El núcleo nunca importa adaptadores. No existen imports entre aplicaciones. Cada consumidor depende de `@neslijhan/http-sdk` mediante la versión exacta `0.1.0` publicada en npm, con exports dirigidos al `dist` del paquete instalado, sin aliases hacia el código fuente. La dependencia `workspace:*` de la raíz se utiliza únicamente para desarrollar y probar el SDK local.
+El diagrama resume los puntos de integración; el núcleo recibe el transporte por contrato y no importa Fetch ni Angular. Las decisiones principales son:
 
-- `packages/http-sdk`: producto distribuible con núcleo sin dependencias de runtime e integraciones Angular, React y RxJS opcionales.
-- `apps/accounts-angular`: rutas lazy y servicio, modelos y estado locales a Cuentas.
-- `apps/movements-angular`: promesas de la raíz del SDK, DI local, middleware de sesión y escenarios HTTPS.
-- `mocks/server`: servicio HTTP en memoria, independiente de las aplicaciones.
-- `tests`: integración contra HTTP real y E2E.
-- `scripts`: certificado local HTTPS, empaquetado y prueba de instalación externa.
+| Decisión                                            | Motivo y compromiso                                                                                                                                                          |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript y promesas en la raíz                    | Permiten adopción sin Angular, React ni RxJS. Las integraciones reactivas se ofrecen como entradas opcionales, con sus propias dependencias peer.                            |
+| Fábrica `createHttpClient` y puerto `HttpTransport` | La composición conecta el núcleo con Fetch o con otro transporte. Facilita sustitución y pruebas, a cambio de mantener un contrato explícito.                                |
+| Middleware para políticas de integración            | Permite añadir headers dinámicos y observar respuestas sin introducir la sesión de una aplicación en el SDK. La autorización efectiva corresponde al servidor.               |
+| Errores y loading centralizados                     | El SDK normaliza errores y cuenta solicitudes concurrentes. Cada pantalla decide títulos, mensajes, reintentos y estados visuales.                                           |
+| Validación de datos en el consumidor                | `decode` valida la respuesta contra el modelo de cada aplicación. El SDK centraliza su ejecución y normaliza sus fallos, sin conocer cuentas o movimientos.                  |
+| Instancias con ciclo de vida explícito              | Cada ámbito posee sus clientes; `dispose()` cancela pendientes y libera observadores. No se requiere un singleton global, pero el integrador debe cerrar el ámbito que crea. |
+| Dos consumidores del mismo paquete publicado        | Demuestran instalación y adopción independiente. Cambiar el SDK local no actualiza automáticamente las aplicaciones.                                                         |
 
-La entrega contiene únicamente los dos consumidores Angular. `apps/transactions-react/` se conserva como referencia local, ignorada por Git y excluida del workspace, builds y pruebas de consumidores. La entrada opcional `/react` del SDK conserva sus pruebas unitarias y de instalación externa.
+La UI utiliza los clientes del SDK para sus operaciones; no se duplica transporte, normalización de errores ni contabilidad de actividad. Los decodificadores y la sesión permanecen en cada aplicación porque describen su contrato y sus políticas.
 
-Cada microfrontend puede crear su cliente y liberarlo con `dispose()` al desmontarse. El SDK no exige singleton; dispone de un contrato versionado para errores entre copias del paquete. Se comprueba coexistencia en un host ESM mínimo, sin afirmar certificación de una configuración específica de Federation. Consulta [ciclo de vida e interoperabilidad](packages/http-sdk/README.md).
+### Estructura del repositorio
 
-La separación de puertos/adaptadores permite sustituir Fetch sin cambiar el cliente. El pipeline compone extensiones HTTP. `subscribe/getSnapshot` permite observar actividad sin exigir RxJS ni un framework. Las decisiones y límites están en [arquitectura](docs/architecture.md) y [ADRs](docs/adr/001-sdk-boundaries.md). Las fronteras de URL/estado HTTP y el cierre de continuaciones de middleware se detallan en [ADR 007](docs/adr/007-http-boundaries-and-pipeline-lifetime.md).
-
-## API y adopción
-
-Las dos aplicaciones registran bases ficticias del mock: products en `/api/products/v1` y movements en `/api/movements/v1`. Cuentas usa provideHttpSdk/injectHttpClient sobre HTTP y muestra movimientos recientes. Movimientos usa createHttpClient e InjectionToken locales sobre HTTPS y consulta las cuentas disponibles para su formulario. Cada ámbito dispone sus clientes al finalizar. [Configuración y ciclo de vida](docs/integration-guide.md).
-
-```ts
-import { createHttpClient } from '@neslijhan/http-sdk';
-
-const client = createHttpClient({
-  baseURL: 'http://localhost:3001',
-  timeout: 5000,
-});
-const response = await client.get<unknown[]>('/accounts');
-console.log(response.status, response.data);
+```text
+packages/http-sdk/
+  src/core/           Contratos, cliente, configuración, errores, pipeline y loading
+  src/adapters/       Transporte Fetch
+  src/angular/        Integración Angular opcional
+  src/rxjs/           Adaptador observable opcional
+  src/react/          Integración React opcional
+  tests/              Pruebas del SDK y sus integraciones
+apps/accounts-angular/  Consumidor A
+apps/movements-angular/ Consumidor B
+mocks/server/           Servicio REST simulado HTTP/HTTPS
+tests/integration/      Integración HTTP, contratos y verificaciones de calidad
+tests/e2e/              Flujos de navegador y coexistencia de clientes
+tests/package/          Fixtures de consumidores externos del paquete
+scripts/                Preparación HTTPS, empaquetado y prueba de instalación
+.github/workflows/      Validación y publicación
 ```
 
-El genérico describe el tipo esperado; **no valida JSON**. Los dos consumidores utilizan `decode` para validar datos desconocidos. `data` es `T | undefined`, incluso para 204. [Contrato completo y ejemplos](packages/http-sdk/README.md) · [Integración Angular/React](docs/integration-guide.md).
+La entrega incluye dos aplicaciones Angular; `/react` es una integración opcional del SDK, no un tercer consumidor de la entrega. Las aplicaciones no importan código fuente del SDK ni código de la otra aplicación.
 
-Los importes del mock son enteros en céntimos; se formatean en soles en la UI. Registrar un movimiento añade un registro al historial, sin ejecutar transferencias ni actualizar saldos. Los registros desaparecen al reiniciar el mock.
+## Instalación e integración del SDK
 
-## Verificar y empaquetar
+Ambas aplicaciones declaran **`@neslijhan/http-sdk: 0.1.0`** como dependencia exacta de npm. El código local del SDK está preparado como **candidato 0.1.1**; eso no significa que ya esté publicado. La raíz del monorepo usa **`workspace:*`** para desarrollar y probar ese código local. Por tanto, las pruebas de las aplicaciones verifican la versión instalada y las pruebas del SDK verifican el candidato local.
 
-```sh
-pnpm lint
-pnpm typecheck
-pnpm test --coverage
-pnpm build
-pnpm exec playwright install chromium
-pnpm test:e2e
-pnpm test:package
-```
-
-`pnpm test:e2e` construye las aplicaciones y arranca servidores propios: deja libres 3001, 3443, 4200 y 4201. El comando genera el certificado local; Playwright admite ese certificado únicamente en el escenario HTTPS y su healthcheck. `test:package` genera el `.tgz`, lo instala en un directorio temporal fuera del monorepo y verifica tipos, ejecución y bloqueo de imports privados. No publica en npm.
-
-## Publicación en npm
-
-El paquete público [@neslijhan/http-sdk](https://www.npmjs.com/package/@neslijhan/http-sdk) está publicado en npm. Los dos consumidores declaran `"@neslijhan/http-sdk": "0.1.0"`; `pnpm install --frozen-lockfile` descarga esa versión sin requerir login, tokens ni archivos `.tgz` manuales. El código local del SDK se desarrolla y prueba por separado; modificarlo no actualiza las apps hasta que adopten otra versión publicada.
-
-Para instalar el SDK en una aplicación externa:
+Para instalar la versión publicada en otro proyecto:
 
 ```sh
 npm install @neslijhan/http-sdk@0.1.0
 ```
 
-Para actualizar explícitamente los consumidores de este repositorio a una futura versión publicada, por ejemplo `0.1.1`:
+Ejemplo mínimo contra el mock local, con configuración por cliente y por solicitud:
 
-```sh
-pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.1 --save-exact
-pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.1 --save-exact
+```ts
+import { createHttpClient, isHttpError } from '@neslijhan/http-sdk';
+
+const client = createHttpClient({
+  baseURL: 'http://localhost:3001/api/products/v1',
+  timeout: 5000,
+  headers: { Accept: 'application/json' },
+});
+
+try {
+  const response = await client.get<unknown[]>('/accounts', {
+    query: { scenario: 'normal' },
+    headers: { 'X-Correlation-ID': 'demo-123' },
+  });
+  console.log(response.status, response.data);
+} catch (error) {
+  if (isHttpError(error)) console.error(error.sdkCode, error.details.status);
+  else throw error;
+} finally {
+  // En una aplicación, se libera cuando termina el ámbito propietario del cliente.
+  client.dispose();
+}
 ```
 
-Conserva los manifests y el lockfile actualizados en Git. La versión `0.1.0` ya publicada no se puede sobrescribir.
+La respuesta contiene `data`, `status` y `headers`. El genérico TypeScript no valida JSON en ejecución; para eso se proporciona **`decode`**, como hacen ambos consumidores. Una respuesta vacía puede entregar `data: undefined`. El contrato admite validadores síncronos y asíncronos.
 
-### Publicaciones siguientes desde GitHub Actions
+Cuentas registra las bases con `provideHttpSdk` y obtiene clientes observables mediante `injectHttpClient`. Movimientos registra clientes de promesas con `InjectionToken` y utiliza middleware de sesión propio. Las bases ficticias son `/api/products/v1` y `/api/movements/v1`; los endpoints concretos se eligen en los adaptadores de API de cada aplicación.
 
-En npm, abre la configuración de `@neslijhan/http-sdk` y añade un **Trusted Publisher** de GitHub Actions con estos datos:
+El SDK utiliza Fetch: los interceptores de `HttpClient` de Angular no interceptan sus peticiones. Las políticas de estas solicitudes se incorporan mediante middleware del SDK o un transporte alternativo explícito.
 
-| Campo                | Valor                                                |
-| -------------------- | ---------------------------------------------------- |
-| Organization or user | `neslijhan`                                          |
-| Repository           | `challengeTecnicoFront`                              |
-| Workflow filename    | `ci.yml`                                             |
-| Environment          | Vacío; el job no usa un environment                  |
-| Allowed actions      | Habilitar publicación directa mediante `npm publish` |
+Consulta la [documentación del paquete](packages/http-sdk/README.md) para ejemplos de `decode`, middleware, loading, APIs nombradas, cancelación y errores entre copias del SDK.
 
-La integración usa OIDC y no requiere un secreto `NPM_TOKEN`. El job `publish` cuenta con `id-token: write`, utiliza npm 11.21.0 y publica el mismo `.tgz` que superó las verificaciones. La configuración nueva debe completar su primera publicación dentro de dos días; configúrala cuando vayas a sacar la siguiente versión. [Documentación de npm](https://docs.npmjs.com/trusted-publishers/).
+## Pruebas y calidad
 
-Para una siguiente versión, actualiza `packages/http-sdk/package.json`, el changelog y el lockfile; sube los cambios y crea un tag coincidente, por ejemplo `v0.1.1` para la versión `0.1.1`. El workflow publica únicamente en pushes de tags `v*`, después de pasar `verify`; rechaza un tag que no coincida con el `package.json`. Una versión ya publicada no se puede sobrescribir. Crear un tag es una acción de publicación cuando el Trusted Publisher está configurado.
-
-Después, cada equipo instala la versión que desea adoptar:
+Desde la raíz del repositorio:
 
 ```sh
-npm install @neslijhan/http-sdk@0.1.1
+pnpm lint
+pnpm typecheck
+pnpm test --coverage
+pnpm exec playwright install chromium
+pnpm test:e2e
+pnpm test:package
 ```
 
-GitHub Actions ejecuta las verificaciones en PRs, pushes a `main` y tags `v*`. El artifact `http-sdk-<sha>` contiene el paquete generado del código actual; `test-reports` contiene cobertura y reportes E2E. Las pruebas de las apps validan su SDK instalado; las pruebas del SDK y del paquete externo validan el código actual del repositorio.
+| Comando                | Alcance                                                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`            | ESLint, restricciones de imports y formato. La complejidad ciclomática máxima configurada para los métodos del SDK es 15.                                   |
+| `pnpm typecheck`       | Compilación del SDK, comprobación TypeScript de pruebas y comprobación Angular de ambas aplicaciones.                                                       |
+| `pnpm test --coverage` | Vitest: pruebas del SDK, consumidores e integración. Incluye errores, validación, middleware, cancelación, concurrencia y ciclo de vida.                    |
+| `pnpm test:e2e`        | Construye las aplicaciones y ejecuta Playwright con servidores propios: consultas, detalle, registro, escenarios de error y coexistencia de copias del SDK. |
+| `pnpm test:package`    | Genera el `.tgz`, lo instala fuera del monorepo y verifica tipos públicos, ejecución, exports privados, peers opcionales e integraciones. No publica.       |
 
-## Evolución y límites
+La cobertura mide **solo el código del SDK**, aunque Vitest también ejecuta pruebas de las aplicaciones. Los mínimos globales obligatorios son **95% de sentencias, 90% de ramas, 95% de funciones y 95% de líneas**. Son umbrales exigidos, no resultados de una ejecución concreta.
 
-Primera versión **0.1.0**, ESM y declaraciones TypeScript, compilada con `tsc`: no necesita bundle; su entrada principal no requiere dependencias externas. Las entradas /rxjs, /angular y /react usan peers opcionales; la raíz conserva su independencia. Se utiliza Angular 21 con TypeScript 5.9 siguiendo la [matriz de compatibilidad oficial](https://angular.dev/reference/versions). Las versiones exactas y dependencias transitivas están fijadas en el lockfile.
+Antes de los E2E detén `pnpm dev`: Playwright utiliza los mismos cuatro puertos y no reutiliza servidores existentes. La excepción de certificado se limita a los escenarios locales HTTPS y su healthcheck. Los reportes quedan en `coverage/`, `playwright-report/` y `test-results/`, excluidos de Git.
 
-No se implementan retry automático, caché, autenticación bancaria, persistencia durable, Federation, GraphQL, ni un backend transaccional. Los headers permiten configuración por cliente/solicitud; un middleware puede aportar contexto dinámico. El transporte Fetch omite credenciales y rechaza redirecciones. No se registran payloads ni tokens.
+## Paquete distribuible y pipeline
 
-Se adapta de la referencia local de arquitectura BanBif la separación por operación, cancelación al destruir y validación en fronteras. No se trasladan su Design System, integración del host ni capas específicas de microfrontends a este proyecto.
+Para generar e instalar el paquete local en otro proyecto:
 
-[Versionamiento y compatibilidad](docs/versioning-strategy.md) · [Trazabilidad del caso](docs/traceability.md) · [Guía de sustentación](docs/defense-guide.md).
+```sh
+# En este repositorio:
+pnpm pack:sdk
+
+# En el proyecto consumidor, ajustando la ruta:
+npm install /ruta/al/repositorio/artifacts/neslijhan-http-sdk-0.1.1.tgz
+```
+
+El paquete contiene JavaScript ESM, declaraciones `.d.ts`, README y changelog; no incluye aplicaciones, pruebas ni certificados. La entrada raíz no tiene dependencias de runtime. Para utilizar `/angular`, `/rxjs` o `/react`, la aplicación debe proporcionar sus peers compatibles.
+
+El workflow [`ci.yml`](.github/workflows/ci.yml) se activa en pull requests, pushes a `main`, tags `v*` y ejecución manual. El job `verify` realiza esta secuencia:
+
+```text
+Instalar dependencias → lint → tipos → unitarias e integración
+→ E2E → empaquetar y probar instalación externa → guardar .tgz
+```
+
+Un fallo bloquea los pasos normales posteriores. En CI, un E2E que solo pasa al reintentar también hace fallar la ejecución. La subida de reportes usa `always()` para conservar los archivos de diagnóstico disponibles; Vitest genera JUnit y cobertura incluso cuando fallan pruebas.
+
+En la ejecución de GitHub Actions, el artifact **`http-sdk-<sha>`** permite descargar el `.tgz` correspondiente al código validado. **`test-reports`** reúne JUnit, cobertura y reportes E2E disponibles. El artifact es un archivo descargable, no un despliegue de las aplicaciones.
+
+### Publicación en npm
+
+La versión `0.1.0` está disponible como [@neslijhan/http-sdk en npm](https://www.npmjs.com/package/@neslijhan/http-sdk). El job `publish` está configurado para publicar futuras versiones únicamente ante un tag `v*`, después de que `verify` termine correctamente. Comprueba que el tag coincida con la versión del SDK y publica el mismo `.tgz` validado, mediante OIDC.
+
+La publicación requiere configurar previamente el **Trusted Publisher** del paquete en npm para el usuario `neslijhan`, repositorio `challengeTecnicoFront` y workflow `ci.yml`, permitiendo `npm publish`. El job no utiliza un environment de GitHub ni requiere un secreto `NPM_TOKEN`. La configuración está descrita en la [guía oficial de npm](https://docs.npmjs.com/trusted-publishers/); este repositorio no acredita por sí solo que esa configuración externa esté activa.
+
+Publicar una versión no actualiza a sus consumidores. Cada aplicación debe adoptar explícitamente la nueva versión y guardar su manifest y lockfile. El workflow actual no despliega las demos a GitHub Pages.
+
+## Estrategia de evolución y compatibilidad
+
+La línea **0.x es experimental**. La política propuesta separa correcciones compatibles en versiones patch (`0.1.x`) y cambios incompatibles en una nueva minor (`0.2.0`), acompañados de una guía de migración. A partir de una API estable `1.0.0`, se utilizará versionamiento semántico: patch para correcciones compatibles, minor para capacidades compatibles y major para rupturas.
+
+Antes de una publicación se revisan los contratos públicos, se ejecutan las pruebas del SDK y del paquete externo y se actualizan versión, changelog y lockfile. La versión del tag debe coincidir con `packages/http-sdk/package.json`. Una versión publicada no se sobrescribe. Los cambios locales todavía no publicados se identifican como candidatos de release en los changelogs.
+
+La compatibilidad se considera en tres fronteras: API y tipos públicos, comportamiento HTTP y formato de errores serializados. El envelope de errores tiene su propia versión; los receptores deben aplicar fallback ante códigos o versiones desconocidos. Los rangos peer declarados no equivalen a una matriz completa de versiones probadas.
+
+La evolución se priorizaría según necesidades verificadas de los equipos:
+
+| Necesidad futura                  | Estrategia                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Nuevas plataformas o transportes  | Implementar `HttpTransport` y verificar cancelación, respuestas y ciclo de vida con pruebas de contrato.                          |
+| Observabilidad compartida         | Incorporar instrumentación mediante extensiones, con metadata permitida y sin exponer tokens ni payloads sensibles.               |
+| Operaciones críticas y reintentos | Acordar idempotencia y recuperación con el backend antes de reenviar escrituras; evitar retry automático indiscriminado.          |
+| Adopción por varios equipos       | Mantener versiones explícitas, notas de migración y ampliar la matriz de compatibilidad con las plataformas realmente utilizadas. |
+
+El alcance actual no incluye autenticación bancaria real, renovación de tokens, retry automático, caché, cifrado de negocio, GraphQL, persistencia durable ni una aplicación Federation. Las pruebas de coexistencia verifican aislamiento y contratos entre copias del SDK, sin certificar una plataforma completa de microfrontends.
+
+<a id="documentation"></a>
+
+## Documentación
+
+| Guía                                     | Contenido                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| [SDK](packages/http-sdk/README.md)       | Presentación del paquete y primeros pasos.                            |
+| [Arquitectura](docs/architecture.md)     | Diagramas, fronteras y decisiones de diseño.                          |
+| [Integración](docs/integration-guide.md) | Ejemplos de configuración, validación y consumo.                      |
+| [Referencia](docs/sdk-reference.md)      | Contratos y comportamiento detallado del SDK.                         |
+| [Pruebas](docs/testing-strategy.md)      | Compatibilidad, comandos y evidencia asociada a revisiones concretas. |
+| [Mantenimiento](docs/maintenance.md)     | Versionamiento, publicación y actualización de consumidores.          |
 
 ## Uso de IA
 
-Implementación asistida por Codex. Los resultados ejecutados y las limitaciones verificadas se registran en [validación](docs/validation.md). El candidato debe revisar el código, ejecutar la demo y comprender los contratos antes de sustentar. No se afirma ejecución del CI remoto sin evidencia de GitHub.
+Implementación asistida por Codex, conforme a lo permitido en el caso técnico. Las decisiones, contratos y limitaciones deben poder explicarse y comprobarse ejecutando el proyecto; este README no sustituye los resultados de las pruebas ni de GitHub Actions.

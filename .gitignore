@@ -9,8 +9,13 @@ test-results/
 .DS_Store
 # Consumidor de referencia local; la entrega incluye únicamente las dos apps Angular.
 /apps/transactions-react/
-# Documentación de trabajo conservada únicamente en local.
-/docs/
+# Solo las guías públicas seleccionadas se versionan.
+/docs/*
+!/docs/architecture.md
+!/docs/integration-guide.md
+!/docs/testing-strategy.md
+!/docs/sdk-reference.md
+!/docs/maintenance.md
 # Plan interno de preparación; no forma parte de la entrega.
 /IMPLEMENTACION_CODEX.md
 
