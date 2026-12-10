@@ -13,3 +13,5 @@ test-pages-results/
 /apps/transactions-react/
 # Documentación de trabajo conservada únicamente en local.
 /docs/
+# Plan interno de preparación; no forma parte de la entrega.
+/IMPLEMENTACION_CODEX.md
