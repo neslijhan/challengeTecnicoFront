@@ -6,9 +6,9 @@ El SDK se distribuye como [@neslijhan/http-sdk en npm](https://www.npmjs.com/pac
 
 ## Versiones del proyecto
 
-- Código fuente del SDK: **0.1.1**.
+- Código fuente del SDK: **0.1.2**.
 - Consumidores Angular: **0.1.0**, fijada a una versión publicada.
-- 0.1.1 conserva el receptor de los decoders y reorganiza la documentación bilingüe; no cambia firmas públicas ni la versión del envelope de errores.
+- 0.1.2 conserva el receptor de los decoders y reorganiza la documentación bilingüe; no cambia firmas públicas ni la versión del envelope de errores.
 - Comprueba las versiones realmente publicadas con `npm view @neslijhan/http-sdk versions --json`. La versión del código fuente no acredita por sí sola una publicación correcta.
 
 ## Política de versionamiento
@@ -46,14 +46,14 @@ El workflow valida PR dirigidos a `main`, el resultado integrado en pushes a `ma
 1. Actualiza la versión en `packages/http-sdk/package.json`, los changelogs de ambos idiomas y el lockfile. Mantén los consumidores en una versión disponible hasta que exista el nuevo release.
 2. Ejecuta `pnpm install --lockfile-only` y las comprobaciones de la [guía de calidad](testing-strategy.md#reproducir-las-comprobaciones).
 3. Haz commit en una rama de trabajo, sube esa rama y abre un PR a `main`.
-4. Después de pasar las verificaciones y hacer merge, actualiza `main` local y envía el tag coincidente. Para 0.1.1 sería `v0.1.1`.
+4. Después de pasar las verificaciones y hacer merge, actualiza `main` local y envía el tag coincidente. Para 0.1.2 sería `v0.1.2`.
 
 ```sh
-# Solo si la versión revisada es 0.1.1 y se desea publicarla.
+# Solo si la versión revisada es 0.1.2 y se desea publicarla.
 git switch main
 git pull --ff-only origin main
-git tag -a v0.1.1 -m "Release SDK 0.1.1"
-git push origin v0.1.1
+git tag -a v0.1.2 -m "Release SDK 0.1.2"
+git push origin v0.1.2
 ```
 
 | Evento                      | Comportamiento                                            |
@@ -70,8 +70,8 @@ Para publicar manualmente de forma deliberada, `pnpm publish:sdk` compila y publ
 Después de confirmar su disponibilidad en npm:
 
 ```sh
-pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.1 --save-exact
-pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.1 --save-exact
+pnpm --filter @demo/accounts-angular add @neslijhan/http-sdk@0.1.2 --save-exact
+pnpm --filter @demo/movements-angular add @neslijhan/http-sdk@0.1.2 --save-exact
 pnpm typecheck
 pnpm test
 pnpm test:e2e

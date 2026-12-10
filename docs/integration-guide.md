@@ -29,7 +29,7 @@ export function decodeAccount(value: unknown): Account {
 }
 ```
 
-The SDK normalizes a decoder failure to `SDK_RESPONSE_INVALID`. Empty responses have `data: undefined`; handle that case when your endpoint requires a body. Starting with **0.1.1**, methods used as decoders keep their original `this`, including inherited methods and asynchronous decoders.
+The SDK normalizes a decoder failure to `SDK_RESPONSE_INVALID`. Empty responses have `data: undefined`; handle that case when your endpoint requires a body. Starting with **0.1.2**, methods used as decoders keep their original `this`, including inherited methods and asynchronous decoders.
 
 ## Promises
 

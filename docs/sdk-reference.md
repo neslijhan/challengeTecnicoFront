@@ -43,7 +43,7 @@ Status 204 and an empty body return `data: undefined` without running the decode
 
 A generic type is an assertion, not runtime validation. A decoder receives `unknown` and returns `T` or `Promise<T>`; a throw or rejection becomes `SDK_RESPONSE_INVALID`. An unreadable successful JSON body produces `SDK_RESPONSE_PARSE_FAILED`. See the [model decoder example](integration-guide.md#validate-your-api-model).
 
-The client captures `responseType` and the decoder function when starting a request, so replacing them later does not change a pending response. Starting with **0.1.1**, captured decoder methods preserve their original object as `this`, including inherited and asynchronous methods. The RxJS adapter reads options for each subscription and preserves that receiver as well. Cancellation is checked before and after decoding; a late result is not returned after the operation has expired.
+The client captures `responseType` and the decoder function when starting a request, so replacing them later does not change a pending response. Starting with **0.1.2**, captured decoder methods preserve their original object as `this`, including inherited and asynchronous methods. The RxJS adapter reads options for each subscription and preserves that receiver as well. Cancellation is checked before and after decoding; a late result is not returned after the operation has expired.
 
 ## Errors
 

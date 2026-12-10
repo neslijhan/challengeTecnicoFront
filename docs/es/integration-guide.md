@@ -29,7 +29,7 @@ export function decodeAccount(value: unknown): Account {
 }
 ```
 
-El SDK convierte un fallo del decoder en `SDK_RESPONSE_INVALID`. Una respuesta vacía entrega `data: undefined`; compruébalo si tu endpoint requiere cuerpo. Desde **0.1.1**, los métodos utilizados como decoder conservan el `this` original, incluidos métodos heredados y asíncronos.
+El SDK convierte un fallo del decoder en `SDK_RESPONSE_INVALID`. Una respuesta vacía entrega `data: undefined`; compruébalo si tu endpoint requiere cuerpo. Desde **0.1.2**, los métodos utilizados como decoder conservan el `this` original, incluidos métodos heredados y asíncronos.
 
 ## Promesas
 

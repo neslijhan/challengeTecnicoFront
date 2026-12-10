@@ -128,7 +128,7 @@ La entrega incluye dos aplicaciones Angular; `/react` es una integración opcion
 
 ## Instalación e integración del SDK
 
-Ambas aplicaciones declaran **`@neslijhan/http-sdk: 0.1.0`** como dependencia exacta de npm. El código local del SDK tiene la versión **0.1.1**; la versión del código fuente no acredita por sí sola su publicación en npm. La raíz del monorepo usa **`workspace:*`** para desarrollar y probar ese código local. Por tanto, las pruebas de las aplicaciones verifican la versión instalada y las pruebas del SDK verifican el código local.
+Ambas aplicaciones declaran **`@neslijhan/http-sdk: 0.1.0`** como dependencia exacta de npm. El código local del SDK tiene la versión **0.1.2**; la versión del código fuente no acredita por sí sola su publicación en npm. La raíz del monorepo usa **`workspace:*`** para desarrollar y probar ese código local. Por tanto, las pruebas de las aplicaciones verifican la versión instalada y las pruebas del SDK verifican el código local.
 
 Para instalar la versión publicada en otro proyecto:
 
@@ -204,7 +204,7 @@ Para generar e instalar el paquete local en otro proyecto:
 pnpm pack:sdk
 
 # En el proyecto consumidor, ajustando la ruta:
-npm install /ruta/al/repositorio/artifacts/neslijhan-http-sdk-0.1.1.tgz
+npm install /ruta/al/repositorio/artifacts/neslijhan-http-sdk-0.1.2.tgz
 ```
 
 El paquete contiene JavaScript ESM, declaraciones `.d.ts`, README y changelog en inglés y español; no incluye aplicaciones, pruebas ni certificados. La entrada raíz no tiene dependencias de runtime. Para utilizar `/angular`, `/rxjs` o `/react`, la aplicación debe proporcionar sus peers compatibles.
