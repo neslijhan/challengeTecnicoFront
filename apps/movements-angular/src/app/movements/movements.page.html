@@ -218,19 +218,29 @@
         } @if (accounts.status() === 'success' && !accounts.data()?.length) {
         <p>No hay cuentas disponibles.</p>
         }
-        <form (submit)="submit($event)">
+        <form [formGroup]="form" (ngSubmit)="submit()">
           <fieldset [disabled]="!canRegister()">
             <legend>Datos del movimiento</legend>
             <label
               >Cuenta
-              <select name="accountId" required>
+              <select
+                name="accountId"
+                formControlName="accountId"
+                aria-describedby="account-error"
+                [attr.aria-invalid]="form.controls.accountId.touched && form.controls.accountId.invalid"
+              >
                 @for (account of accounts.data(); track account.id) {
                 <option [value]="account.id">{{ account.name }} · {{ account.number }}</option>
                 }
               </select>
             </label>
+            @if (form.controls.accountId.touched && form.controls.accountId.invalid) {
+            <p id="account-error" class="field-error" role="alert">
+              Selecciona una cuenta disponible.
+            </p>
+            }
             <label
-              >Tipo<select name="type">
+              >Tipo<select name="type" formControlName="type">
                 <option value="DEPOSIT">Abono</option>
                 <option value="WITHDRAWAL">Retiro</option>
               </select></label
@@ -238,21 +248,36 @@
             <label
               >Importe en soles<input
                 name="amount"
+                formControlName="amount"
+                aria-describedby="amount-error"
+                [attr.aria-invalid]="form.controls.amount.touched && form.controls.amount.invalid"
                 type="text"
                 inputmode="decimal"
                 placeholder="0.00"
-                required
-                pattern="[0-9]+(\.[0-9]{1,2})?"
             /></label>
-            <label>Descripción<input name="description" maxlength="100" required /></label>
+            @if (form.controls.amount.touched && form.controls.amount.invalid) {
+            <p id="amount-error" class="field-error" role="alert">
+              Ingresa un importe mayor que cero, de hasta S/ 1 000 000 y con máximo dos decimales.
+            </p>
+            }
+            <label
+              >Descripción<input
+                name="description"
+                formControlName="description"
+                aria-describedby="description-error"
+                [attr.aria-invalid]="form.controls.description.touched && form.controls.description.invalid"
+            /></label>
+            @if (form.controls.description.touched && form.controls.description.invalid) {
+            <p id="description-error" class="field-error" role="alert">
+              Ingresa una descripción de hasta 100 caracteres; no puede contener solo espacios.
+            </p>
+            }
             <button type="submit">
               {{ submitting() ? 'Registrando…' : 'Registrar movimiento' }}
             </button>
           </fieldset>
         </form>
-        @if (formError()) {
-        <p role="alert" class="error">{{ formError() }}</p>
-        } @if (showOperationError(create.failure()) && create.error(); as error) {
+        @if (showOperationError(create.failure()) && create.error(); as error) {
         <div role="alert" class="error">
           <h3>{{ error.title }}</h3>
           <p>{{ error.message }}</p>

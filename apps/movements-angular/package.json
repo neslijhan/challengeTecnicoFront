@@ -12,6 +12,7 @@
     "@angular/common": "21.2.27",
     "@angular/compiler": "21.2.27",
     "@angular/core": "21.2.27",
+    "@angular/forms": "21.2.27",
     "@angular/platform-browser": "21.2.27",
     "@neslijhan/http-sdk": "0.1.2",
     "rxjs": "7.8.2",

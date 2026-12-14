@@ -163,3 +163,35 @@ test('Angular promises: retries a failed network request explicitly', async ({ p
   await page.getByRole('button', { name: 'Reintentar consulta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Abono de demostración' })).toBeVisible();
 });
+
+test('Angular reactive form: field errors block POST and clear when corrected', async ({
+  page,
+}) => {
+  await page.goto(promiseURL);
+  const submit = page.getByRole('button', { name: 'Registrar movimiento', exact: true });
+  await expect(submit).toBeEnabled();
+  let posts = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts++;
+  });
+  await submit.click();
+  await expect(page.locator('#amount-error')).toBeVisible();
+  await expect(page.locator('#description-error')).toBeVisible();
+  await expect(page.getByLabel('Importe en soles')).toHaveAttribute('aria-invalid', 'true');
+  expect(posts).toBe(0);
+  await page.getByLabel('Importe en soles').fill('0');
+  await page.getByLabel('Descripción', { exact: true }).fill('   ');
+  await submit.click();
+  expect(posts).toBe(0);
+  await page.getByLabel('Importe en soles').fill('12.34');
+  await page.getByLabel('Descripción', { exact: true }).fill('Registro reactivo');
+  await expect(page.locator('#amount-error')).toHaveCount(0);
+  await expect(page.locator('#description-error')).toHaveCount(0);
+  await submit.click();
+  await expect(page.getByText(/Movimiento m\d+ registrado\./)).toBeVisible();
+  expect(posts).toBe(1);
+  await expect(page.getByLabel('Importe en soles')).toHaveValue('');
+  await expect(page.getByLabel('Descripción', { exact: true })).toHaveValue('');
+  await expect(page.locator('#amount-error')).toHaveCount(0);
+  await expect(page.locator('#description-error')).toHaveCount(0);
+});

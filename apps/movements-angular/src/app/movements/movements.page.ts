@@ -7,6 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { createMovementForm } from './movement.form';
 import type { HttpError } from '@neslijhan/http-sdk';
 import { presentHttpError } from '../../http-error.presentation';
 import {
@@ -27,30 +29,9 @@ import { promiseOperation } from './promise-operation';
 
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
-/** Lee y valida únicamente los campos del registro de movimientos. */
-function readMovementForm(
-  form: HTMLFormElement,
-  accounts: readonly MovementAccount[] | undefined,
-): CreateMovement | undefined {
-  const fields = new FormData(form);
-  const amount = toCents(String(fields.get('amount') ?? ''));
-  const accountId = String(fields.get('accountId') ?? '');
-  const description = String(fields.get('description') ?? '').trim();
-  const type = fields.get('type');
-  if (
-    amount === undefined ||
-    !description ||
-    description.length > 100 ||
-    !accounts?.some((account) => account.id === accountId) ||
-    (type !== 'DEPOSIT' && type !== 'WITHDRAWAL')
-  )
-    return undefined;
-  return { accountId, amount, description, type };
-}
-
 @Component({
   selector: 'app-root',
-  imports: [DatePipe],
+  imports: [DatePipe, ReactiveFormsModule],
   templateUrl: './movements.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -92,7 +73,7 @@ export class MovementsPage {
     pageSize: 3,
     timeout: 5000,
   });
-  readonly formError = signal('');
+  readonly form = createMovementForm(() => this.accounts.data() ?? []);
   readonly submitting = signal(false);
   private readonly productsLoading = loadingSignal(this.productsClient.loading, this.owner);
   private readonly movementsLoading = loadingSignal(this.movementsClient.loading, this.owner);
@@ -119,7 +100,15 @@ export class MovementsPage {
   }
 
   loadAccounts() {
-    void this.accounts.run((signal) => this.api.accounts(signal));
+    void this.accounts
+      .run((signal) => this.api.accounts(signal))
+      .then((accounts) => {
+        if (!accounts || this.owner.destroyed) return;
+        const account = this.form.controls.accountId;
+        if (!accounts.some((item) => item.id === account.value))
+          account.setValue(accounts[0]?.id ?? '');
+        account.updateValueAndValidity();
+      });
   }
 
   loadList() {
@@ -164,31 +153,28 @@ export class MovementsPage {
     if (!['valid', 'expired', 'readonly', 'anonymous'].includes(mode) || this.submitting()) return;
     this.session.select(mode as SessionMode);
     this.create.reset();
-    this.formError.set('');
     this.loadAccounts();
     this.loadList();
   }
 
-  async submit(event: Event) {
-    event.preventDefault();
-    if (this.submitting() || !this.canRegister() || !(event.target instanceof HTMLFormElement))
-      return;
-    const form = event.target;
-    const body = readMovementForm(form, this.accounts.data());
-    if (!body) {
-      this.formError.set(
-        'Ingresa una cuenta, un importe válido y una descripción de hasta 100 caracteres.',
-      );
+  async submit() {
+    if (this.submitting() || !this.canRegister()) return;
+    this.form.controls.accountId.updateValueAndValidity();
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
-    this.formError.set('');
+    const value = this.form.getRawValue();
+    const amount = toCents(value.amount);
+    if (amount === undefined) return;
+    const body: CreateMovement = { ...value, amount, description: value.description.trim() };
     // La guarda se fija antes del primer await, también ante envíos programáticos consecutivos.
     this.submitting.set(true);
     const query = this.query();
     try {
       const result = await this.create.run((signal) => this.api.create(body, query, signal));
       if (result && !this.owner.destroyed) {
-        form.reset();
+        this.form.reset({ accountId: this.accounts.data()?.[0]?.id ?? '' });
         this.loadList();
       }
     } finally {

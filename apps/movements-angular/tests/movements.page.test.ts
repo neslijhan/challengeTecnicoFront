@@ -58,20 +58,22 @@ describe('página Angular de movimientos con promesas', () => {
       const page = runInInjectionContext(scope, () => new MovementsPage());
       page.selectSession('readonly');
       await vi.waitFor(() => expect(page.canRegister()).toBe(true));
-      const form = document.createElement('form');
-      form.innerHTML =
-        '<input name="accountId" value="a1"><input name="amount" value="1.00"><input name="type" value="DEPOSIT"><input name="description" value="Registro ficticio">';
-      const event = new Event('submit', { cancelable: true });
-      Object.defineProperty(event, 'target', { value: form });
-      await page.submit(event);
+      page.form.setValue({
+        accountId: 'a1',
+        amount: '1.00',
+        type: 'DEPOSIT',
+        description: 'Registro ficticio',
+      });
+      await page.submit();
       expect(page.create.error()?.title).toBe('Tu sesión es de solo lectura');
+      expect(page.form.controls.amount.value).toBe('1.00');
       page.selectSession('valid');
       expect(page.session.mode()).toBe('valid');
       expect(page.create.status()).toBe('idle');
       expect(page.create.failure()).toBeUndefined();
       expect(page.create.error()).toBeUndefined();
       await vi.waitFor(() => expect(page.canRegister()).toBe(true));
-      await page.submit(event);
+      await page.submit();
       expect(page.create.status()).toBe('success');
       expect(transport.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(2);
     } finally {
@@ -159,13 +161,19 @@ describe('página Angular de movimientos con promesas', () => {
     try {
       const page = runInInjectionContext(scope, () => new MovementsPage());
       await vi.waitFor(() => expect(page.canRegister()).toBe(true));
-      const form = document.createElement('form');
-      form.innerHTML =
-        '<input name="accountId" value="a1"><input name="amount" value="10.29"><input name="type" value="DEPOSIT"><input name="description" value="Registro ficticio">';
-      const event = new Event('submit', { cancelable: true });
-      Object.defineProperty(event, 'target', { value: form });
-      const pending = page.submit(event);
-      const duplicate = page.submit(event);
+      page.form.setValue({ accountId: 'a1', amount: '0', type: 'DEPOSIT', description: '   ' });
+      await page.submit();
+      expect(page.form.controls.amount.touched).toBe(true);
+      expect(page.form.controls.description.touched).toBe(true);
+      expect(transport.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(0);
+      page.form.setValue({
+        accountId: 'a1',
+        amount: '10.29',
+        type: 'DEPOSIT',
+        description: 'Registro ficticio',
+      });
+      const pending = page.submit();
+      const duplicate = page.submit();
       expect(page.submitting()).toBe(true);
       await vi.waitFor(() => expect(completePost).toBeDefined());
       expect(transport.mock.calls.filter(([request]) => request.method === 'POST')).toHaveLength(1);
@@ -180,6 +188,13 @@ describe('página Angular de movimientos con promesas', () => {
       await Promise.all([pending, duplicate]);
       expect(page.submitting()).toBe(false);
       expect(page.create.data()?.id).toBe('m-new');
+      expect(page.form.getRawValue()).toEqual({
+        accountId: 'a1',
+        amount: '',
+        type: 'DEPOSIT',
+        description: '',
+      });
+      expect(page.form.touched).toBe(false);
       await vi.waitFor(() =>
         expect(
           transport.mock.calls.filter(
